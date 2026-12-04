@@ -249,8 +249,21 @@ insert into public.invitations (
     now() + interval '7 days', now(), '10000000-0000-0000-0000-000000000001',
     null, now());
 
-select ok((select count(*) from public.firms) = 2, 'two firms seeded');
-select ok((select count(*) from public.organizations) = 3, 'three orgs seeded');
+select ok(
+  (select count(*) from public.firms where id in (
+    '11111111-1111-1111-1111-111111111111',
+    '22222222-2222-2222-2222-222222222222'
+  )) = 2,
+  'two firms seeded'
+);
+select ok(
+  (select count(*) from public.organizations where id in (
+    'aaaaaaaa-0000-0000-0000-000000000001',
+    'bbbbbbbb-0000-0000-0000-000000000002',
+    'cccccccc-0000-0000-0000-000000000003'
+  )) = 3,
+  'three orgs seeded'
+);
 select ok((select count(*) from public.memberships) >= 14, 'memberships seeded');
 select ok((select count(*) from public.audit_log) > 0, 'audit trigger produced rows');
 

@@ -1,4 +1,4 @@
-import { Inject, Injectable, type OnModuleDestroy } from '@nestjs/common';
+import { BadRequestException, Inject, Injectable, type OnModuleDestroy } from '@nestjs/common';
 import {
   openingBalancesDraftSchema,
   voucherDraftSchema,
@@ -6,6 +6,8 @@ import {
   type VoucherDraft,
 } from '@firmmanger/shared';
 import type { Pool, PoolClient, QueryResultRow } from 'pg';
+import { ZodError } from 'zod';
+import { throwDatabaseHttpError } from '../common/database-error.js';
 import { assertBalanced } from './money.js';
 import { PG_POOL } from './pg-pool.provider.js';
 import type {
@@ -114,8 +116,8 @@ export class PostingService implements OnModuleDestroy {
   }
 
   async post(actor: ActorContext, draft: VoucherDraft): Promise<PostedVoucher> {
-    const parsed = voucherDraftSchema.parse(draft);
-    assertBalanced(parsed.lines);
+    const parsed = this.parseOrThrow(voucherDraftSchema, draft);
+    this.assertBalancedOrThrow(parsed.lines);
 
     const dbLines = this.toDbLines(parsed.lines);
 
@@ -165,8 +167,8 @@ export class PostingService implements OnModuleDestroy {
     actor: ActorContext,
     draft: OpeningBalancesDraft,
   ): Promise<PostedVoucher> {
-    const parsed = openingBalancesDraftSchema.parse(draft);
-    assertBalanced(parsed.lines);
+    const parsed = this.parseOrThrow(openingBalancesDraftSchema, draft);
+    this.assertBalancedOrThrow(parsed.lines);
 
     const result = await this.withActor(actor, (client) =>
       client.query<PostingRow>(
@@ -453,6 +455,27 @@ export class PostingService implements OnModuleDestroy {
     }));
   }
 
+  private parseOrThrow<T>(schema: { parse: (value: unknown) => T }, value: unknown): T {
+    try {
+      return schema.parse(value);
+    } catch (error) {
+      if (error instanceof ZodError) {
+        throw new BadRequestException(error.issues.map((issue) => issue.message).join('; '));
+      }
+      throw error;
+    }
+  }
+
+  private assertBalancedOrThrow(lines: ReadonlyArray<{ debit: string; credit: string }>): void {
+    try {
+      assertBalanced(lines);
+    } catch (error) {
+      throw new BadRequestException(
+        error instanceof Error ? error.message : 'voucher is not balanced',
+      );
+    }
+  }
+
   private toDbLines(
     lines: ReadonlyArray<{
       accountId: string;
@@ -504,6 +527,7 @@ export class PostingService implements OnModuleDestroy {
       return result;
     } catch (error) {
       await client.query('rollback').catch(() => undefined);
+      throwDatabaseHttpError(error);
       throw error;
     } finally {
       client.release();

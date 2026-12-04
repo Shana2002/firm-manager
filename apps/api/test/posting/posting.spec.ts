@@ -1,4 +1,5 @@
 import { randomUUID } from 'node:crypto';
+import { ConflictException, ForbiddenException } from '@nestjs/common';
 import { Decimal } from 'decimal.js';
 import fc from 'fast-check';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
@@ -243,7 +244,7 @@ describe('posting engine', () => {
 
     await expect(
       fixture.service.reverse(fixture.owner, posted.entryId, '2026-01-20'),
-    ).rejects.toMatchObject({ code: '23505' });
+    ).rejects.toBeInstanceOf(ConflictException);
 
     const reversalOfReversal = await fixture.service.reverse(
       fixture.owner,
@@ -277,9 +278,9 @@ describe('posting engine', () => {
     const february = periodFor(fixture, '2026-02-15');
 
     await fixture.service.closePeriod(fixture.accountant, february);
-    await expect(fixture.service.reopenPeriod(fixture.accountant, february)).rejects.toMatchObject({
-      code: '42501',
-    });
+    await expect(fixture.service.reopenPeriod(fixture.accountant, february)).rejects.toBeInstanceOf(
+      ForbiddenException,
+    );
 
     await fixture.service.reopenPeriod(fixture.owner, february);
   });
