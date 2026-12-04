@@ -1,0 +1,31 @@
+{
+  "name": "firmmanger",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Multi-organization accounting platform monorepo",
+  "packageManager": "pnpm@10.34.9",
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "predev": "pnpm db:up && pnpm --filter @firmmanger/shared build",
+    "dev": "pnpm -r --parallel --filter @firmmanger/api --filter @firmmanger/web --filter @firmmanger/mobile run dev",
+    "build": "pnpm --filter @firmmanger/shared build && pnpm -r --filter @firmmanger/api --filter @firmmanger/web --filter @firmmanger/mobile run build",
+    "prelint": "pnpm --filter @firmmanger/shared build",
+    "lint": "pnpm -r --if-present run lint",
+    "typecheck": "pnpm --filter @firmmanger/shared build && pnpm -r --if-present run typecheck",
+    "test": "pnpm --filter @firmmanger/shared build && pnpm -r --if-present run test",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
+    "db:up": "docker compose up -d --wait postgres redis",
+    "db:down": "docker compose down",
+    "db:reset": "docker compose down -v && docker compose up -d --wait postgres redis",
+    "supabase:start": "pnpm dlx supabase@latest start",
+    "supabase:stop": "pnpm dlx supabase@latest stop",
+    "test:rls": "bash supabase/tests/run.sh",
+    "test:posting": "pnpm --filter @firmmanger/shared build && pnpm --filter @firmmanger/api test:posting"
+  },
+  "devDependencies": {
+    "prettier": "^3"
+  }
+}

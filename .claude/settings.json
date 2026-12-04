@@ -1,0 +1,13 @@
+{
+  "$schema": "https://json.schemastore.org/claude-code-settings.json",
+  "respectGitignore": true,
+  "env": {
+    "ANTHROPIC_AUTH_TOKEN": "sk-ws-H.DHYLPRY.MXFM.MEUCIGbM2gLUupaWFaaYElMghsGlBgmNne_uu6Ju2gk4QaowAiEA-WDMKY88uhsuBLpxoMYlwBymwAWaUymHoZo63WJeFNc",
+    "ANTHROPIC_BASE_URL": "https://maas.qwencloudapi.com/apps/anthropic",
+    "ANTHROPIC_MODEL": "deepseek-v4.1-flash",
+    "API_TIMEOUT_MS": "3000000"
+  },
+  "model": "opus[1m]",
+  "autoUpdatesChannel": "latest",
+  "enableWorkflows": true
+}

@@ -1,0 +1,54 @@
+{
+  "env": {
+    "ANTHROPIC_AUTH_TOKEN": "sk-ws-H.DHYLPRY.MXFM.MEUCIGbM2gLUupaWFaaYElMghsGlBgmNne_uu6Ju2gk4QaowAiEA-WDMKY88uhsuBLpxoMYlwBymwAWaUymHoZo63WJeFNc",
+    "ANTHROPIC_BASE_URL": "https://maas.qwencloudapi.com/apps/anthropic",
+    "ANTHROPIC_MODEL": "deepseek-v4.1-flash",
+    "API_TIMEOUT_MS": "3000000"
+  },
+  "permissions": {
+    "blockReadsOutsideWorkingDirectories": true
+  },
+  "model": "opus",
+  "hooks": {
+    "SessionStart": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "[ ! -f \"C:/Users/Hansaka/.claude/skills/impeccable/scripts/impeccable\" ] || \"C:/Users/Hansaka/.claude/skills/impeccable/scripts/impeccable\" hook",
+            "timeout": 5,
+            "statusMessage": "Preparing build session"
+          }
+        ]
+      }
+    ],
+    "PostToolUse": [
+      {
+        "matcher": "Edit|Write",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "[ ! -f \"C:/Users/Hansaka/.claude/skills/impeccable/scripts/impeccable\" ] || \"C:/Users/Hansaka/.claude/skills/impeccable/scripts/impeccable\" hook",
+            "timeout": 5,
+            "statusMessage": "Checking UI changes"
+          }
+        ]
+      }
+    ],
+    "Stop": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "[ ! -f \"C:/Users/Hansaka/.claude/skills/impeccable/scripts/impeccable\" ] || \"C:/Users/Hansaka/.claude/skills/impeccable/scripts/impeccable\" hook",
+            "timeout": 30,
+            "statusMessage": "Design deep pass"
+          }
+        ]
+      }
+    ]
+  },
+  "theme": "dark",
+  "disableLoginPrompt": true,
+  "description": "Impeccable design detector: immediate-tier checks after Edit/Write on UI files, full-rule deep pass on Stop."
+}
