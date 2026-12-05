@@ -7,6 +7,7 @@ export default defineConfig({
       'test/posting/**/*.spec.ts',
       'test/invitations/**/*.spec.ts',
       'test/collections/**/*.spec.ts',
+      'test/billing/**/*.spec.ts',
     ],
     fileParallelism: false,
     testTimeout: 120_000,

@@ -198,6 +198,7 @@ export class PostingService {
         [organizationId, templateGroup],
       );
       await client.query(`select public.prepare_collection_defaults($1)`, [organizationId]);
+      await client.query(`select public.prepare_billing_defaults($1)`, [organizationId]);
 
       return Number(result.rows[0]?.count ?? 0);
     });

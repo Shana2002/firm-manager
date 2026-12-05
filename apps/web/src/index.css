@@ -414,6 +414,12 @@ h2 {
   align-items: center;
 }
 
+.billing-line-row {
+  grid-template-columns:
+    minmax(10rem, 1.4fr) minmax(4rem, 0.5fr) minmax(5.5rem, 0.7fr)
+    minmax(8rem, 1fr) minmax(7rem, 0.9fr) auto;
+}
+
 .lines-head {
   padding: 0 0.1rem;
   color: var(--muted);
