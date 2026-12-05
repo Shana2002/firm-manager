@@ -109,6 +109,23 @@ The mobile app also runs in a desktop browser through React Native Web. `10.0.2.
 mapped to `127.0.0.1` on web automatically, so the same `.env` values work in a browser;
 only native emulators need `10.0.2.2`.
 
+## Billing
+
+Phase 4 adds the receivables/payables sub-ledger from the **Billing** tab (firm owners and
+accountants):
+
+- customers/vendors and line-level tax codes;
+- sales invoices and purchase bills with due dates, gapless document numbers, and tax;
+- credit and debit notes, with applications against open invoices/bills;
+- receipts/payments allocated across multiple documents, partial payments, and
+  overpayments kept as unallocated credit;
+- current aged receivables/payables, reconciled to the AR/AP control accounts with any
+  unreconciled control-account movements shown explicitly.
+
+Issuing a document calls the posting engine; issued documents are immutable. Only drafts can
+be voided — use credit/debit notes for issued corrections. PDFs/email, recurring invoices,
+the simple Money in/out UI, and party statements/opening balances remain follow-ups.
+
 ## Collections
 
 Phase 3 adds the client-to-accountant flow:

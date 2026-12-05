@@ -265,8 +265,16 @@ Roles: `firm_owner`, `firm_accountant`, `org_admin`, `org_user`.
 
 ### Done when
 
-- [ ] Invoice, partial payment, full payment, and credit note flows all keep the books balanced.
-- [ ] Ageing reports match the sub-ledger totals exactly.
+- [x] Invoice, partial payment, full payment, and credit note flows all keep the books balanced.
+- [x] Ageing reports match the sub-ledger totals exactly.
+
+> Status: the core billing flow is complete — parties, tax codes, sales invoices, purchase
+> bills, credit/debit notes, gapless document numbering, payment allocation with
+> overpayment credit, and current aged receivables/payables. Ageing reconciles to the
+> AR/AP control accounts and reports any unreconciled control-account movements explicitly.
+> Remaining Phase 4 follow-ups: PDF invoices/email and the BullMQ worker, recurring
+> invoices/templates, the simple Money in/out UI, party statements/opening balances, and
+> issued-document void/reversal.
 
 ---
 

@@ -14,6 +14,7 @@ import type {
   TrialBalanceRow,
   VoucherType,
 } from '../lib/types';
+import { BillingPanel } from './BillingPanel';
 import { ClientPortal } from './ClientPortal';
 import { InboxPanel } from './InboxPanel';
 import { JournalLinesEditor } from './JournalLinesEditor';
@@ -24,7 +25,7 @@ interface AccountantDashboardProps {
   onSignOut: () => void;
 }
 
-type Tab = 'books' | 'reports' | 'inbox' | 'team' | 'setup';
+type Tab = 'books' | 'reports' | 'billing' | 'inbox' | 'team' | 'setup';
 
 const templateGroups = ['general', 'retail', 'salon', 'tours', 'services'] as const;
 const voucherTypes: VoucherType[] = ['payment', 'receipt', 'journal', 'contra'];
@@ -206,7 +207,10 @@ export function AccountantDashboard({ session, onSignOut }: AccountantDashboardP
   }, [isMemberOnly, ledgerAccountId, reportFrom, reportTo, selectedOrgId]);
 
   useEffect(() => {
-    if ((tab === 'team' && !canManageTeam) || (tab === 'inbox' && !canReview)) {
+    if (
+      (tab === 'team' && !canManageTeam) ||
+      ((tab === 'inbox' || tab === 'billing') && !canReview)
+    ) {
       // eslint-disable-next-line react-hooks/set-state-in-effect
       setTab('books');
     }
@@ -424,6 +428,7 @@ export function AccountantDashboard({ session, onSignOut }: AccountantDashboardP
                     [
                       'books',
                       'reports',
+                      ...(canReview ? ['billing'] : []),
                       ...(canReview ? ['inbox'] : []),
                       ...(canManageTeam ? ['team'] : []),
                       'setup',
@@ -751,6 +756,10 @@ export function AccountantDashboard({ session, onSignOut }: AccountantDashboardP
                       </div>
                     </section>
                   </div>
+                ) : null}
+
+                {tab === 'billing' && canReview ? (
+                  <BillingPanel key={selectedOrg.id} organization={selectedOrg} />
                 ) : null}
 
                 {tab === 'inbox' && canReview ? <InboxPanel organizations={organizations} /> : null}
