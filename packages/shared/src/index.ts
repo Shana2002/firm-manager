@@ -5,3 +5,4 @@ export * from './collections.js';
 export * from './health.js';
 export * from './invitations.js';
 export * from './journal.js';
+export * from './reports.js';

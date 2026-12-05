@@ -16,6 +16,7 @@ import type {
 } from '../lib/types';
 import { BillingPanel } from './BillingPanel';
 import { ClientPortal } from './ClientPortal';
+import { FinancialReportsPanel } from './FinancialReportsPanel';
 import { InboxPanel } from './InboxPanel';
 import { JournalLinesEditor } from './JournalLinesEditor';
 import { TeamPanel } from './TeamPanel';
@@ -583,6 +584,10 @@ export function AccountantDashboard({ session, onSignOut }: AccountantDashboardP
 
                 {tab === 'reports' ? (
                   <div className="stack">
+                    <FinancialReportsPanel
+                      organization={selectedOrg}
+                      canViewFirm={selectedOrg.role === 'firm_owner'}
+                    />
                     <section className="card">
                       <div className="card-heading">
                         <div>

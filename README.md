@@ -126,6 +126,22 @@ Issuing a document calls the posting engine; issued documents are immutable. Onl
 be voided — use credit/debit notes for issued corrections. PDFs/email, recurring invoices,
 the simple Money in/out UI, and party statements/opening balances remain follow-ups.
 
+## Financial reports
+
+The Reports tab now includes a financial-report switcher:
+
+- per-org dashboard cards and a firm-owner organization overview;
+- profit and loss with a comparison period;
+- balance sheet with derived prior/current earnings and a balanced indicator;
+- direct cash flow with opening/closing cash, operating/investing/financing, and explicit
+  transfer/other rows;
+- expense-by-account, party statements with opening/running balances, and ledger statements
+  with opening balances;
+- the existing trial balance, day book, and raw general ledger remain available.
+
+Reports use `can_read_journal` (firm owner, assigned firm accountant, or org admin); clients
+do not see financial reports. PDF/Excel exports and Redis caching are deferred follow-ups.
+
 ## Collections
 
 Phase 3 adds the client-to-accountant flow:

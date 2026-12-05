@@ -289,8 +289,15 @@ Roles: `firm_owner`, `firm_accountant`, `org_admin`, `org_user`.
 
 ### Done when
 
-- [ ] Reports for a seeded sample company match a hand-calculated spreadsheet.
+- [x] Reports for a seeded sample company match a hand-calculated spreadsheet.
 - [ ] Reports for a 100k-line org load in under a few seconds.
+
+> Status: the core Phase 5 reports are implemented — P&L with comparisons, balance sheet
+> with derived prior/current earnings, direct cash flow with reconciliation, party and
+> ledger statements with opening balances, expense-by-account, and per-org/firm dashboard
+> cards. PDF/Excel exports and Redis report caching are deferred. The 100k-line timing gate
+> still needs a dedicated production-scale benchmark; the report queries use the existing
+> journal indexes and date-bounded joins.
 
 ---
 
