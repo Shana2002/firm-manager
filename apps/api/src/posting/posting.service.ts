@@ -1,4 +1,4 @@
-import { BadRequestException, Inject, Injectable, type OnModuleDestroy } from '@nestjs/common';
+import { BadRequestException, Inject, Injectable } from '@nestjs/common';
 import {
   openingBalancesDraftSchema,
   voucherDraftSchema,
@@ -7,9 +7,9 @@ import {
 } from '@firmmanger/shared';
 import type { Pool, PoolClient, QueryResultRow } from 'pg';
 import { ZodError } from 'zod';
-import { throwDatabaseHttpError } from '../common/database-error.js';
+import { withActor as runWithActor } from '../common/with-actor.js';
+import { PG_POOL } from '../database/pg-pool.provider.js';
 import { assertBalanced } from './money.js';
-import { PG_POOL } from './pg-pool.provider.js';
 import type {
   AccountRow,
   ActorContext,
@@ -75,6 +75,7 @@ interface OrganizationRowDb extends QueryResultRow {
   name: string;
   currency: string;
   status: string;
+  effective_role: OrganizationRow['role'] | null;
 }
 
 interface AccountRowDb extends QueryResultRow {
@@ -108,12 +109,8 @@ interface CreatedFirmAndOrgDb extends QueryResultRow {
 }
 
 @Injectable()
-export class PostingService implements OnModuleDestroy {
+export class PostingService {
   constructor(@Inject(PG_POOL) private readonly pool: Pool) {}
-
-  async onModuleDestroy(): Promise<void> {
-    await this.pool.end();
-  }
 
   async post(actor: ActorContext, draft: VoucherDraft): Promise<PostedVoucher> {
     const parsed = this.parseOrThrow(voucherDraftSchema, draft);
@@ -287,7 +284,15 @@ export class PostingService implements OnModuleDestroy {
            f.name as firm_name,
            o.name,
            o.currency,
-           o.status
+           o.status,
+           case
+             when app_private.is_firm_owner_of_org(o.id) then 'firm_owner'
+             when app_private.has_org_role(o.id, array['org_admin']::text[]) then 'org_admin'
+             when app_private.has_org_role(o.id, array['firm_accountant']::text[])
+               then 'firm_accountant'
+             when app_private.has_org_role(o.id, array['org_user']::text[]) then 'org_user'
+             else null
+           end as effective_role
          from public.organizations o
          join public.firms f on f.id = o.firm_id
          order by o.name`,
@@ -301,6 +306,7 @@ export class PostingService implements OnModuleDestroy {
       name: row.name,
       currency: row.currency,
       status: row.status,
+      role: row.effective_role ?? 'org_user',
     }));
   }
 
@@ -492,46 +498,11 @@ export class PostingService implements OnModuleDestroy {
     }));
   }
 
-  private async withActor<T>(
+  private withActor<T>(
     actor: ActorContext,
     operation: (client: PoolClient) => Promise<T>,
   ): Promise<T> {
-    if (!actor.userId || !actor.email) {
-      throw new Error('actor userId and email are required');
-    }
-
-    const client = await this.pool.connect();
-
-    try {
-      await client.query('begin');
-      await client.query('set local role authenticated');
-      const role = await client.query<{ current_user: string; session_user: string }>(
-        'select current_user, session_user',
-      );
-      if (
-        role.rows[0]?.current_user !== 'authenticated' ||
-        role.rows[0]?.session_user !== 'authenticator'
-      ) {
-        throw new Error('posting engine must run as authenticator -> authenticated');
-      }
-      await client.query("select set_config('request.jwt.claims', $1, true)", [
-        JSON.stringify({
-          sub: actor.userId,
-          email: actor.email,
-          role: 'authenticated',
-        }),
-      ]);
-
-      const result = await operation(client);
-      await client.query('commit');
-      return result;
-    } catch (error) {
-      await client.query('rollback').catch(() => undefined);
-      throwDatabaseHttpError(error);
-      throw error;
-    } finally {
-      client.release();
-    }
+    return runWithActor(this.pool, actor, operation);
   }
 
   private toPostedVoucher(row: PostingRow | undefined): PostedVoucher {

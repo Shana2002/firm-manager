@@ -68,6 +68,7 @@ The web app at `http://localhost:5173` includes:
 - Fiscal-year creation and period close/reopen
 - Opening-balance and voucher entry
 - Trial balance, day book, general ledger, and reversal controls
+- Team invitations (firm owners/org admins) and one-time accept links
 
 The API exposes authenticated routes under `/api`; it verifies Supabase access
 tokens with the local JWKS. For local auth, `.env` contains the JWKS copied from
@@ -80,6 +81,26 @@ docker exec supabase_auth_firmmanger wget -qO- http://127.0.0.1:9999/.well-known
 Set `SUPABASE_JWKS` to that JSON (local) or `SUPABASE_JWKS_URL`/`SUPABASE_JWT_ISSUER`
 (production). Local email confirmations are disabled, so a new account can sign
 in immediately.
+
+## Invitations and mobile
+
+The Team tab lets a firm owner or organization admin invite someone by email. The API
+uses the existing security-definer invitation RPCs and returns the raw token exactly once;
+the web app shows a `/?invite=<token>` link to copy and send. Email delivery is not wired
+up yet. The invited person must sign in or sign up with that exact email, then accept the
+invitation on the web. Only a firm owner can invite roles other than `org_user`; an
+organization admin can invite only `org_user`.
+
+The Expo app supports sign-in, organization selection, and an empty organization home. It
+accepts invitations on the web first, then logs in. Expo reads `apps/mobile/.env`, not the
+monorepo root, so copy the example and restart Metro after changing it:
+
+```bash
+cp apps/mobile/.env.example apps/mobile/.env
+# Android emulator: EXPO_PUBLIC_* URLs use 10.0.2.2 to reach the host.
+# Physical device: use the host LAN IP, and make sure the host firewall allows 3000/54331.
+pnpm --filter @firmmanger/mobile dev
+```
 
 ## Checks
 

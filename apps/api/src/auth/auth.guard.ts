@@ -6,7 +6,7 @@ import {
 } from '@nestjs/common';
 import { createLocalJWKSet, createRemoteJWKSet, jwtVerify, type JWTVerifyGetKey } from 'jose';
 import type { Request } from 'express';
-import type { ActorContext } from '../posting/posting.types.js';
+import type { ActorContext } from './actor.js';
 
 export interface AuthenticatedRequest extends Request {
   actor?: ActorContext;

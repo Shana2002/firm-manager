@@ -1,14 +1,13 @@
 import type {
+  MembershipRole,
   OpeningBalancesDraft,
   PostedVoucher,
   ReversalResult,
   VoucherDraft,
 } from '@firmmanger/shared';
+import type { ActorContext } from '../auth/actor.js';
 
-export interface ActorContext {
-  userId: string;
-  email: string;
-}
+export type { ActorContext };
 
 export interface TrialBalanceRow {
   accountId: string;
@@ -50,6 +49,7 @@ export interface OrganizationRow {
   name: string;
   currency: string;
   status: string;
+  role: MembershipRole;
 }
 
 export interface AccountRow {

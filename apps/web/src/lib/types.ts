@@ -1,6 +1,11 @@
-import type { JournalLineDraft, PostedVoucher, VoucherType } from '@firmmanger/shared';
+import type {
+  JournalLineDraft,
+  MembershipRole,
+  PostedVoucher,
+  VoucherType,
+} from '@firmmanger/shared';
 
-export type { JournalLineDraft, PostedVoucher, VoucherType };
+export type { JournalLineDraft, MembershipRole, PostedVoucher, VoucherType };
 
 export interface Organization {
   id: string;
@@ -9,6 +14,23 @@ export interface Organization {
   name: string;
   currency: string;
   status: string;
+  role: MembershipRole;
+}
+
+export interface Invitation {
+  id: string;
+  email: string;
+  role: MembershipRole;
+  expiresAt: string;
+  createdAt: string;
+}
+
+export interface InvitationDetails {
+  firmName: string;
+  organizationName: string;
+  role: MembershipRole;
+  emailMasked: string;
+  expiresAt: string;
 }
 
 export interface Account {

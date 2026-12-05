@@ -4,9 +4,10 @@ import { supabase } from '../lib/supabase';
 
 interface LoginScreenProps {
   configured: boolean;
+  invited?: boolean;
 }
 
-export function LoginScreen({ configured }: LoginScreenProps) {
+export function LoginScreen({ configured, invited = false }: LoginScreenProps) {
   const [mode, setMode] = useState<'signin' | 'signup'>('signin');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -54,6 +55,13 @@ export function LoginScreen({ configured }: LoginScreenProps) {
         <p className="lede">
           Sign in to manage organizations, opening balances, vouchers, and the books.
         </p>
+
+        {invited ? (
+          <div className="notice notice-warn">
+            You have been invited to an organization. Sign in or create an account with the email
+            address that received the invitation.
+          </div>
+        ) : null}
 
         {!configured ? (
           <div className="notice notice-warn">

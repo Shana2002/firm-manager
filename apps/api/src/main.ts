@@ -10,7 +10,12 @@ async function bootstrap(): Promise<void> {
   const app = await NestFactory.create(AppModule);
 
   app.enableCors({
-    origin: ['http://localhost:5173', 'http://127.0.0.1:5173'],
+    origin: [
+      'http://localhost:5173',
+      'http://127.0.0.1:5173',
+      'http://localhost:8081',
+      'http://127.0.0.1:8081',
+    ],
   });
 
   await app.listen(Number(process.env.API_PORT ?? process.env.PORT ?? 3000));

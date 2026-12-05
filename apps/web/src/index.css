@@ -538,6 +538,29 @@ tbody tr:hover {
   background: #f0ece4;
 }
 
+.invite-link {
+  display: flex;
+  align-items: flex-end;
+  gap: 0.6rem;
+  margin-top: 1rem;
+}
+
+.invite-link .field {
+  flex: 1;
+}
+
+.invite-link input {
+  overflow-wrap: anywhere;
+  font-size: 0.78rem;
+}
+
+@media (max-width: 720px) {
+  .invite-link {
+    flex-direction: column;
+    align-items: stretch;
+  }
+}
+
 @media (max-width: 980px) {
   .onboarding-card,
   .book-grid {

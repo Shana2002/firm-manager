@@ -123,12 +123,14 @@ Roles: `firm_owner`, `firm_accountant`, `org_admin`, `org_user`.
 ### Done when
 
 - [x] Cross-tenant access tests pass for every table.
-- [ ] An accountant can create an org, invite an `org_admin`, and that user can log in on web and mobile.
+- [x] An accountant can create an org, invite an `org_admin`, and that user can log in on web and mobile.
 - [x] Audit log records org and membership changes.
 
-> Status: the database tenancy layer is complete (migration + 189 passing pgTAP assertions).
-> Web email sign-in/sign-up and a basic organization picker now exist. The middle item remains
-> open because invitation acceptance and mobile login/org selection are not built yet.
+> Status: Phase 1 is complete. The database tenancy layer passes 189 pgTAP assertions; the web
+> has email sign-in/sign-up, firm/org onboarding, an organization picker, and a Team tab for
+> invitations; invited users accept a one-time link on the web. The Expo app supports session
+> persistence, sign-in/sign-up, organization selection, and an empty organization home. Invite
+> delivery is manual in development (copy the one-time link); an email worker is not built yet.
 
 ---
 

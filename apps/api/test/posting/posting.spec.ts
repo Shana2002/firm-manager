@@ -6,6 +6,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import type { ActorContext } from '../../src/posting/posting.types.js';
 import {
   buildBalancedDraft,
+  closeFixture,
   createFixture,
   periodFor,
   withActor,
@@ -55,8 +56,7 @@ describe('posting engine', () => {
   });
 
   afterAll(async () => {
-    await fixture.service.onModuleDestroy();
-    await fixture.pool.end();
+    await closeFixture(fixture);
   });
 
   async function nextVoucherNumber(): Promise<string> {
