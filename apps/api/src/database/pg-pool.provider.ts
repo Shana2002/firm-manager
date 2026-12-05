@@ -1,3 +1,4 @@
+import { Logger } from '@nestjs/common';
 import { Pool } from 'pg';
 
 export const PG_POOL = Symbol('PG_POOL');
@@ -16,7 +17,7 @@ export const pgPoolProvider = {
       );
     }
 
-    return new Pool({
+    const pool = new Pool({
       connectionString,
       max: 50,
       connectionTimeoutMillis: 10_000,
@@ -24,5 +25,12 @@ export const pgPoolProvider = {
       lock_timeout: 10_000,
       idle_in_transaction_session_timeout: 30_000,
     });
+
+    // An idle client error must not take down the API process.
+    pool.on('error', (error) => {
+      new Logger('PgPool').error('Unexpected idle PostgreSQL client error', error.stack);
+    });
+
+    return pool;
   },
 };

@@ -2,6 +2,49 @@ import { supabase } from './supabase';
 
 const apiBase = import.meta.env.VITE_API_URL ?? '';
 
+export class ApiError extends Error {
+  readonly status: number;
+  readonly payload: unknown;
+
+  constructor(message: string, status: number, payload: unknown) {
+    super(message);
+    this.name = 'ApiError';
+    this.status = status;
+    this.payload = payload;
+  }
+}
+
+function errorMessage(payload: unknown, status: number): string {
+  if (payload && typeof payload === 'object' && 'message' in payload) {
+    const message = (payload as { message: unknown }).message;
+
+    if (typeof message === 'string' && message) {
+      return message;
+    }
+
+    if (Array.isArray(message) && message.every((item) => typeof item === 'string')) {
+      return message.join('; ');
+    }
+
+    if (message && typeof message === 'object') {
+      const flattened = message as {
+        formErrors?: unknown;
+        fieldErrors?: Record<string, unknown>;
+      };
+      const parts = [
+        ...(Array.isArray(flattened.formErrors) ? flattened.formErrors : []),
+        ...Object.values(flattened.fieldErrors ?? {}).flat(),
+      ].filter((item): item is string => typeof item === 'string');
+
+      if (parts.length > 0) {
+        return parts.join('; ');
+      }
+    }
+  }
+
+  return typeof payload === 'string' && payload ? payload : `Request failed (${status})`;
+}
+
 async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
   if (!supabase) {
     throw new Error('Supabase is not configured');
@@ -35,17 +78,7 @@ async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
   }
 
   if (!response.ok) {
-    const message =
-      payload &&
-      typeof payload === 'object' &&
-      'message' in payload &&
-      typeof payload.message === 'string'
-        ? payload.message
-        : typeof payload === 'string'
-          ? payload
-          : `Request failed (${response.status})`;
-
-    throw new Error(message);
+    throw new ApiError(errorMessage(payload, response.status), response.status, payload);
   }
 
   return payload as T;

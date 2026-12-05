@@ -14,6 +14,7 @@ export interface TestAccount {
 
 export interface TestFixture {
   pool: Pool;
+  appPool: Pool;
   service: PostingService;
   firmId: string;
   orgId: string;
@@ -78,7 +79,7 @@ async function waitForDatabase(pool: Pool): Promise<void> {
   throw lastError instanceof Error ? lastError : new Error('database did not become ready');
 }
 
-async function createUser(pool: Pool, label: string): Promise<ActorContext> {
+export async function createUser(pool: Pool, label: string): Promise<ActorContext> {
   const userId = randomUUID();
   const email = `${label}-${userId}@test.local`;
 
@@ -190,6 +191,7 @@ export async function createFixture(): Promise<TestFixture> {
 
   return {
     pool,
+    appPool,
     service: new PostingService(appPool),
     firmId,
     orgId,
@@ -207,6 +209,11 @@ export async function createFixture(): Promise<TestFixture> {
       endDate: period.end_date,
     })),
   };
+}
+
+export async function closeFixture(fixture: TestFixture | undefined): Promise<void> {
+  await fixture?.appPool.end();
+  await fixture?.pool.end();
 }
 
 export function periodFor(fixture: TestFixture, date: string): string {

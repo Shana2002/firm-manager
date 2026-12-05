@@ -56,7 +56,76 @@ This repo has two deliberately separate local data stacks:
 - `docker compose` Postgres 15 + Redis, started by `pnpm dev`.
 - The Supabase local stack, started explicitly with `pnpm supabase:start`, on ports `54331–54337`. It owns its own Postgres and the Phase 1 Auth/RLS plus Phase 2 journal work.
 
-The API's posting engine connects to the **Supabase local Postgres** through `SUPABASE_DATABASE_URL` using the non-superuser `authenticator` login role; it is not exposed over HTTP yet because the auth guard is still pending. Tests use `SUPABASE_ADMIN_DATABASE_URL` only for fixture setup and direct negative SQL. The local Supabase pooler is enabled on `54339`; its tenant is `pooler-dev`, so a production-shaped pooler URL is `postgresql://authenticator.pooler-dev:postgres@127.0.0.1:54339/postgres` (see `SUPABASE_POOLER_URL`). The Docker Compose Postgres 15 remains a separate local service.
+The API's posting engine connects to the **Supabase local Postgres** through `SUPABASE_DATABASE_URL` using the non-superuser `authenticator` login role. Authenticated accountant routes are exposed under `/api`; Supabase access tokens are verified with the local JWKS. Tests use `SUPABASE_ADMIN_DATABASE_URL` only for fixture setup and direct negative SQL. The local Supabase pooler is enabled on `54339`; its tenant is `pooler-dev`, so a production-shaped pooler URL is `postgresql://authenticator.pooler-dev:postgres@127.0.0.1:54339/postgres` (see `SUPABASE_POOLER_URL`). The Docker Compose Postgres 15 remains a separate local service.
+
+## Accountant web
+
+The web app at `http://localhost:5173` includes:
+
+- Supabase email/password sign-in and sign-up
+- Firm and first-organization onboarding
+- Chart-of-accounts template seeding
+- Fiscal-year creation and period close/reopen
+- Opening-balance and voucher entry
+- Trial balance, day book, general ledger, and reversal controls
+- Team invitations (firm owners/org admins) and one-time accept links
+- Client portal: submit expenses/income with receipt images and track status
+- Accountant Inbox: review, approve/reject/request info, and record payments
+
+The API exposes authenticated routes under `/api`; it verifies Supabase access
+tokens with the local JWKS. For local auth, `.env` contains the JWKS copied from
+the auth container. If Supabase rotates the signing key, refresh it with:
+
+```bash
+docker exec supabase_auth_firmmanger wget -qO- http://127.0.0.1:9999/.well-known/jwks.json
+```
+
+Set `SUPABASE_JWKS` to that JSON (local) or `SUPABASE_JWKS_URL`/`SUPABASE_JWT_ISSUER`
+(production). Local email confirmations are disabled, so a new account can sign
+in immediately.
+
+## Invitations and mobile
+
+The Team tab lets a firm owner or organization admin invite someone by email. The API
+uses the existing security-definer invitation RPCs and returns the raw token exactly once;
+the web app shows a `/?invite=<token>` link to copy and send. Email delivery is not wired
+up yet. The invited person must sign in or sign up with that exact email, then accept the
+invitation on the web. Only a firm owner can invite roles other than `org_user`; an
+organization admin can invite only `org_user`.
+
+The Expo app supports sign-in, organization selection, and an empty organization home. It
+accepts invitations on the web first, then logs in. Expo reads `apps/mobile/.env`, not the
+monorepo root, so copy the example and restart Metro after changing it:
+
+```bash
+cp apps/mobile/.env.example apps/mobile/.env
+# Android emulator: EXPO_PUBLIC_* URLs use 10.0.2.2 to reach the host.
+# Physical device: use the host LAN IP, and make sure the host firewall allows 3000/54331.
+pnpm --filter @firmmanger/mobile dev   # native (Expo Go / emulator)
+pnpm --filter @firmmanger/mobile web   # Expo web at http://localhost:8081
+```
+
+The mobile app also runs in a desktop browser through React Native Web. `10.0.2.2` is
+mapped to `127.0.0.1` on web automatically, so the same `.env` values work in a browser;
+only native emulators need `10.0.2.2`.
+
+## Collections
+
+Phase 3 adds the client-to-accountant flow:
+
+1. A client (`org_user`) or staff member submits an expense/income with a billing date,
+   amount, suggested ledger, payment status, and optional receipt images.
+2. Receipts are compressed on mobile, uploaded directly to the private `attachments`
+   Supabase Storage bucket at `<firm>/<org>/<transaction>/<uuid>.jpg`, and registered
+   through the API. Reviewers open them with short-lived signed URLs.
+3. An accountant (`firm_accountant` or `firm_owner`) reviews the queue, assigns the final
+   ledger, and approves. Approval calls the posting engine inside the same transaction.
+4. Reject and request-info never touch the journal. Unpaid approvals can be settled with
+   partial or full payments, each of which posts a payment/receipt entry.
+5. The default system accounts `1100`, `2010`, `2150`, `9998`, and `9999` and the
+   `1010`/`1020` payment accounts are prepared when the chart is seeded.
+
+Email notifications and the BullMQ thumbnail worker are the remaining Phase 3 follow-ups.
 
 ## Checks
 
@@ -90,7 +159,16 @@ pnpm test:posting                   # Phase 2 journal/posting suite
 pnpm supabase:stop
 ```
 
-`pnpm test:rls` runs the Phase 1 pgTAP suite inside the local Supabase database container and expects a freshly seeded database. `pnpm test:posting` runs the Phase 2 Vitest integration, concurrency, RLS, and fast-check property tests against `SUPABASE_DATABASE_URL`.
+`pnpm test:rls` runs the Phase 1 pgTAP suite inside the local Supabase database container; its fixtures use fixed IDs and roll back, so existing local data does not affect the result. `pnpm test:posting` runs the Phase 2 Vitest integration, concurrency, RLS, and fast-check property tests against `SUPABASE_DATABASE_URL`.
+
+If the Supabase containers report healthy but host connections to `127.0.0.1:54331`/`54332`/`54339` time out, a stale `wslrelay.exe` is usually holding the loopback ports. Stop it and Docker's `com.docker.backend` listener takes over (the relay restarts on demand):
+
+```powershell
+Get-Process wslrelay
+Stop-Process -Name wslrelay -Force
+```
+
+Restarting only the containers does not clear this state.
 
 ## Structure
 

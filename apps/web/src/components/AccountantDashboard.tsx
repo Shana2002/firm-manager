@@ -14,14 +14,17 @@ import type {
   TrialBalanceRow,
   VoucherType,
 } from '../lib/types';
+import { ClientPortal } from './ClientPortal';
+import { InboxPanel } from './InboxPanel';
 import { JournalLinesEditor } from './JournalLinesEditor';
+import { TeamPanel } from './TeamPanel';
 
 interface AccountantDashboardProps {
   session: Session;
   onSignOut: () => void;
 }
 
-type Tab = 'books' | 'reports' | 'setup';
+type Tab = 'books' | 'reports' | 'inbox' | 'team' | 'setup';
 
 const templateGroups = ['general', 'retail', 'salon', 'tours', 'services'] as const;
 const voucherTypes: VoucherType[] = ['payment', 'receipt', 'journal', 'contra'];
@@ -87,6 +90,9 @@ export function AccountantDashboard({ session, onSignOut }: AccountantDashboardP
   const [reportTo, setReportTo] = useState('');
 
   const selectedOrg = organizations.find((organization) => organization.id === selectedOrgId);
+  const isMemberOnly = selectedOrg?.role === 'org_user';
+  const canManageTeam = selectedOrg?.role === 'firm_owner' || selectedOrg?.role === 'org_admin';
+  const canReview = selectedOrg?.role === 'firm_owner' || selectedOrg?.role === 'firm_accountant';
 
   const loadOrganizations = useCallback(async () => {
     setLoading(true);
@@ -106,12 +112,14 @@ export function AccountantDashboard({ session, onSignOut }: AccountantDashboardP
   }, []);
 
   const loadOrgData = useCallback(async () => {
-    if (!selectedOrgId) {
+    if (!selectedOrgId || isMemberOnly) {
       setAccounts([]);
       setFiscalYears([]);
       setPeriods([]);
       setTrialBalance([]);
       setDayBook([]);
+      setLedgerRows([]);
+      setLoading(false);
       return;
     }
 
@@ -152,7 +160,7 @@ export function AccountantDashboard({ session, onSignOut }: AccountantDashboardP
     } finally {
       setLoading(false);
     }
-  }, [reportFrom, reportTo, selectedOrgId]);
+  }, [isMemberOnly, reportFrom, reportTo, selectedOrgId]);
 
   useEffect(() => {
     // Data fetching is an external-system synchronization; the callbacks own
@@ -167,7 +175,7 @@ export function AccountantDashboard({ session, onSignOut }: AccountantDashboardP
   }, [loadOrgData]);
 
   useEffect(() => {
-    if (!selectedOrgId || !ledgerAccountId) {
+    if (!selectedOrgId || !ledgerAccountId || isMemberOnly) {
       // eslint-disable-next-line react-hooks/set-state-in-effect
       setLedgerRows([]);
       return;
@@ -195,7 +203,14 @@ export function AccountantDashboard({ session, onSignOut }: AccountantDashboardP
     return () => {
       cancelled = true;
     };
-  }, [ledgerAccountId, reportFrom, reportTo, selectedOrgId]);
+  }, [isMemberOnly, ledgerAccountId, reportFrom, reportTo, selectedOrgId]);
+
+  useEffect(() => {
+    if ((tab === 'team' && !canManageTeam) || (tab === 'inbox' && !canReview)) {
+      // eslint-disable-next-line react-hooks/set-state-in-effect
+      setTab('books');
+    }
+  }, [canManageTeam, canReview, tab]);
 
   async function runAction(label: string, action: () => Promise<void>) {
     setBusy(label);
@@ -400,518 +415,556 @@ export function AccountantDashboard({ session, onSignOut }: AccountantDashboardP
 
         {selectedOrg ? (
           <>
-            <div className="tabs" role="tablist" aria-label="Accountant sections">
-              {(['books', 'reports', 'setup'] as const).map((item) => (
-                <button
-                  key={item}
-                  type="button"
-                  role="tab"
-                  aria-selected={tab === item}
-                  className={tab === item ? 'tab tab-active' : 'tab'}
-                  onClick={() => setTab(item)}
-                >
-                  {item === 'books' ? 'Books' : item === 'reports' ? 'Reports' : 'Setup'}
-                </button>
-              ))}
-            </div>
+            {isMemberOnly ? (
+              <ClientPortal organization={selectedOrg} />
+            ) : (
+              <>
+                <div className="tabs" role="tablist" aria-label="Accountant sections">
+                  {(
+                    [
+                      'books',
+                      'reports',
+                      ...(canReview ? ['inbox'] : []),
+                      ...(canManageTeam ? ['team'] : []),
+                      'setup',
+                    ] as Tab[]
+                  ).map((item) => (
+                    <button
+                      key={item}
+                      type="button"
+                      role="tab"
+                      aria-selected={tab === item}
+                      className={tab === item ? 'tab tab-active' : 'tab'}
+                      onClick={() => setTab(item)}
+                    >
+                      {item === 'books'
+                        ? 'Books'
+                        : item === 'reports'
+                          ? 'Reports'
+                          : item === 'inbox'
+                            ? 'Inbox'
+                            : item === 'team'
+                              ? 'Team'
+                              : 'Setup'}
+                    </button>
+                  ))}
+                </div>
 
-            {tab === 'books' ? (
-              <div className="book-grid">
-                <section className="card">
-                  <div className="card-heading">
-                    <div>
-                      <p className="eyebrow">Daily entry</p>
-                      <h2>Post a voucher</h2>
-                    </div>
-                    <span className="badge">{accounts.length} accounts</span>
-                  </div>
-                  {accounts.length < 2 ? (
-                    <div className="empty-state">
-                      Seed the chart of accounts in <strong>Setup</strong> before posting.
-                    </div>
-                  ) : (
-                    <form className="stack" onSubmit={handleVoucher}>
-                      <div className="form-grid three">
-                        <label className="field">
-                          <span>Voucher type</span>
-                          <select
-                            value={voucherType}
-                            onChange={(event) => setVoucherType(event.target.value as VoucherType)}
+                {tab === 'books' ? (
+                  <div className="book-grid">
+                    <section className="card">
+                      <div className="card-heading">
+                        <div>
+                          <p className="eyebrow">Daily entry</p>
+                          <h2>Post a voucher</h2>
+                        </div>
+                        <span className="badge">{accounts.length} accounts</span>
+                      </div>
+                      {accounts.length < 2 ? (
+                        <div className="empty-state">
+                          Seed the chart of accounts in <strong>Setup</strong> before posting.
+                        </div>
+                      ) : (
+                        <form className="stack" onSubmit={handleVoucher}>
+                          <div className="form-grid three">
+                            <label className="field">
+                              <span>Voucher type</span>
+                              <select
+                                value={voucherType}
+                                onChange={(event) =>
+                                  setVoucherType(event.target.value as VoucherType)
+                                }
+                                disabled={busy !== null}
+                              >
+                                {voucherTypes.map((type) => (
+                                  <option key={type} value={type}>
+                                    {type}
+                                  </option>
+                                ))}
+                              </select>
+                            </label>
+                            <label className="field">
+                              <span>Entry date</span>
+                              <input
+                                type="date"
+                                value={voucherDate}
+                                onChange={(event) => setVoucherDate(event.target.value)}
+                                required
+                                disabled={busy !== null}
+                              />
+                            </label>
+                            <label className="field">
+                              <span>Description</span>
+                              <input
+                                value={voucherDescription}
+                                onChange={(event) => setVoucherDescription(event.target.value)}
+                                placeholder="What is this entry for?"
+                                disabled={busy !== null}
+                              />
+                            </label>
+                          </div>
+                          <JournalLinesEditor
+                            accounts={accounts}
+                            lines={voucherLines}
+                            onChange={setVoucherLines}
                             disabled={busy !== null}
+                          />
+                          <button type="submit" className="button-primary" disabled={busy !== null}>
+                            {busy === 'voucher' ? 'Posting…' : 'Post voucher'}
+                          </button>
+                        </form>
+                      )}
+                    </section>
+
+                    <section className="card">
+                      <div className="card-heading">
+                        <div>
+                          <p className="eyebrow">Start of year</p>
+                          <h2>Opening balances</h2>
+                        </div>
+                      </div>
+                      {fiscalYears.length === 0 ? (
+                        <div className="empty-state">
+                          Create a fiscal year in <strong>Setup</strong> first.
+                        </div>
+                      ) : (
+                        <form className="stack" onSubmit={handleOpeningBalances}>
+                          <div className="form-grid two">
+                            <label className="field">
+                              <span>Fiscal year</span>
+                              <select
+                                value={openingFyId}
+                                onChange={(event) => setOpeningFyId(event.target.value)}
+                                disabled={busy !== null}
+                              >
+                                {fiscalYears.map((year) => (
+                                  <option key={year.id} value={year.id}>
+                                    {year.name} · {year.startDate}
+                                  </option>
+                                ))}
+                              </select>
+                            </label>
+                            <label className="field">
+                              <span>Description</span>
+                              <input
+                                value={openingDescription}
+                                onChange={(event) => setOpeningDescription(event.target.value)}
+                                disabled={busy !== null}
+                              />
+                            </label>
+                          </div>
+                          <JournalLinesEditor
+                            accounts={accounts}
+                            lines={openingLines}
+                            onChange={setOpeningLines}
+                            disabled={busy !== null || accounts.length < 2}
+                          />
+                          <p className="hint">
+                            Opening balances can only be posted once per fiscal year, before any
+                            other entries.
+                          </p>
+                          <button
+                            type="submit"
+                            className="button-primary"
+                            disabled={busy !== null || accounts.length < 2}
                           >
-                            {voucherTypes.map((type) => (
-                              <option key={type} value={type}>
-                                {type}
+                            {busy === 'opening' ? 'Posting…' : 'Post opening balances'}
+                          </button>
+                        </form>
+                      )}
+                    </section>
+                  </div>
+                ) : null}
+
+                {tab === 'reports' ? (
+                  <div className="stack">
+                    <section className="card">
+                      <div className="card-heading">
+                        <div>
+                          <p className="eyebrow">Books</p>
+                          <h2>Trial balance</h2>
+                        </div>
+                        <div className="range-fields">
+                          <label className="inline-field">
+                            <span>From</span>
+                            <input
+                              type="date"
+                              value={reportFrom}
+                              onChange={(event) => setReportFrom(event.target.value)}
+                            />
+                          </label>
+                          <label className="inline-field">
+                            <span>To</span>
+                            <input
+                              type="date"
+                              value={reportTo}
+                              onChange={(event) => setReportTo(event.target.value)}
+                            />
+                          </label>
+                        </div>
+                      </div>
+                      <div className="table-wrap">
+                        <table>
+                          <thead>
+                            <tr>
+                              <th>Code</th>
+                              <th>Account</th>
+                              <th className="amount">Debit</th>
+                              <th className="amount">Credit</th>
+                              <th className="amount">Balance</th>
+                            </tr>
+                          </thead>
+                          <tbody>
+                            {trialBalance.length === 0 ? (
+                              <tr>
+                                <td colSpan={5} className="empty-cell">
+                                  No entries in this range.
+                                </td>
+                              </tr>
+                            ) : (
+                              trialBalance.map((row) => (
+                                <tr key={row.accountId}>
+                                  <td className="mono">{row.accountCode}</td>
+                                  <td>{row.accountName}</td>
+                                  <td className="amount mono">{row.debitTotal}</td>
+                                  <td className="amount mono">{row.creditTotal}</td>
+                                  <td className="amount mono">{row.balance}</td>
+                                </tr>
+                              ))
+                            )}
+                          </tbody>
+                        </table>
+                      </div>
+                    </section>
+
+                    <section className="card">
+                      <div className="card-heading">
+                        <div>
+                          <p className="eyebrow">Journal</p>
+                          <h2>Day book</h2>
+                        </div>
+                      </div>
+                      <div className="table-wrap">
+                        <table>
+                          <thead>
+                            <tr>
+                              <th>Date</th>
+                              <th>Type</th>
+                              <th>#</th>
+                              <th>Description</th>
+                              <th className="amount">Debit</th>
+                              <th className="amount">Credit</th>
+                              <th />
+                            </tr>
+                          </thead>
+                          <tbody>
+                            {dayBook.length === 0 ? (
+                              <tr>
+                                <td colSpan={7} className="empty-cell">
+                                  No vouchers yet.
+                                </td>
+                              </tr>
+                            ) : (
+                              dayBook.map((entry) => (
+                                <tr key={entry.entryId}>
+                                  <td className="mono">{entry.entryDate}</td>
+                                  <td>{entry.voucherType}</td>
+                                  <td className="mono">{entry.voucherNumber}</td>
+                                  <td>{entry.description}</td>
+                                  <td className="amount mono">{entry.totalDebit}</td>
+                                  <td className="amount mono">{entry.totalCredit}</td>
+                                  <td>
+                                    <button
+                                      type="button"
+                                      className="button-small"
+                                      onClick={() =>
+                                        void handleReverse(entry.entryId, entry.entryDate)
+                                      }
+                                      disabled={busy !== null}
+                                    >
+                                      Reverse
+                                    </button>
+                                  </td>
+                                </tr>
+                              ))
+                            )}
+                          </tbody>
+                        </table>
+                      </div>
+                    </section>
+
+                    <section className="card">
+                      <div className="card-heading">
+                        <div>
+                          <p className="eyebrow">Account detail</p>
+                          <h2>General ledger</h2>
+                        </div>
+                        <label className="inline-field">
+                          <span>Account</span>
+                          <select
+                            value={ledgerAccountId}
+                            onChange={(event) => setLedgerAccountId(event.target.value)}
+                          >
+                            {accounts.map((account) => (
+                              <option key={account.id} value={account.id}>
+                                {account.code} · {account.name}
                               </option>
                             ))}
                           </select>
                         </label>
+                      </div>
+                      <div className="table-wrap">
+                        <table>
+                          <thead>
+                            <tr>
+                              <th>Date</th>
+                              <th>Voucher</th>
+                              <th>Description</th>
+                              <th className="amount">Debit</th>
+                              <th className="amount">Credit</th>
+                              <th className="amount">Running</th>
+                            </tr>
+                          </thead>
+                          <tbody>
+                            {ledgerRows.length === 0 ? (
+                              <tr>
+                                <td colSpan={6} className="empty-cell">
+                                  No ledger entries.
+                                </td>
+                              </tr>
+                            ) : (
+                              ledgerRows.map((row) => (
+                                <tr key={`${row.entryId}-${row.lineNo}`}>
+                                  <td className="mono">{row.entryDate}</td>
+                                  <td>
+                                    {row.voucherType} {row.voucherNumber}
+                                  </td>
+                                  <td>{row.description}</td>
+                                  <td className="amount mono">{row.debit}</td>
+                                  <td className="amount mono">{row.credit}</td>
+                                  <td className="amount mono">{row.runningBalance}</td>
+                                </tr>
+                              ))
+                            )}
+                          </tbody>
+                        </table>
+                      </div>
+                    </section>
+                  </div>
+                ) : null}
+
+                {tab === 'inbox' && canReview ? <InboxPanel organizations={organizations} /> : null}
+
+                {tab === 'team' && canManageTeam ? (
+                  <TeamPanel
+                    key={selectedOrgId}
+                    organizationId={selectedOrgId}
+                    role={selectedOrg.role}
+                  />
+                ) : null}
+
+                {tab === 'setup' ? (
+                  <div className="stack">
+                    <section className="card">
+                      <div className="card-heading">
+                        <div>
+                          <p className="eyebrow">Chart of accounts</p>
+                          <h2>Accounts</h2>
+                        </div>
+                        {accounts.length === 0 ? (
+                          <div className="inline-actions">
+                            <select
+                              value={seedTemplate}
+                              onChange={(event) =>
+                                setSeedTemplate(
+                                  event.target.value as (typeof templateGroups)[number],
+                                )
+                              }
+                            >
+                              {templateGroups.map((group) => (
+                                <option key={group} value={group}>
+                                  {group}
+                                </option>
+                              ))}
+                            </select>
+                            <button
+                              type="button"
+                              className="button-primary"
+                              onClick={() => void handleSeedAccounts()}
+                              disabled={busy !== null}
+                            >
+                              {busy === 'seed' ? 'Seeding…' : 'Seed chart of accounts'}
+                            </button>
+                          </div>
+                        ) : null}
+                      </div>
+                      <div className="table-wrap">
+                        <table>
+                          <thead>
+                            <tr>
+                              <th>Code</th>
+                              <th>Name</th>
+                              <th>Type</th>
+                              <th>Postable</th>
+                            </tr>
+                          </thead>
+                          <tbody>
+                            {accounts.length === 0 ? (
+                              <tr>
+                                <td colSpan={4} className="empty-cell">
+                                  No accounts yet. Seed a template to begin.
+                                </td>
+                              </tr>
+                            ) : (
+                              accounts.map((account) => (
+                                <tr key={account.id}>
+                                  <td className="mono">{account.code}</td>
+                                  <td>{account.name}</td>
+                                  <td>{account.type}</td>
+                                  <td>{account.isPostable ? 'Yes' : 'No'}</td>
+                                </tr>
+                              ))
+                            )}
+                          </tbody>
+                        </table>
+                      </div>
+                    </section>
+
+                    <section className="card">
+                      <div className="card-heading">
+                        <div>
+                          <p className="eyebrow">Fiscal years</p>
+                          <h2>Create a fiscal year</h2>
+                        </div>
+                      </div>
+                      <form className="form-grid three" onSubmit={handleCreateFiscalYear}>
                         <label className="field">
-                          <span>Entry date</span>
+                          <span>Name</span>
                           <input
-                            type="date"
-                            value={voucherDate}
-                            onChange={(event) => setVoucherDate(event.target.value)}
+                            value={fiscalYearName}
+                            onChange={(event) => setFiscalYearName(event.target.value)}
                             required
                             disabled={busy !== null}
                           />
                         </label>
                         <label className="field">
-                          <span>Description</span>
+                          <span>Start date</span>
                           <input
-                            value={voucherDescription}
-                            onChange={(event) => setVoucherDescription(event.target.value)}
-                            placeholder="What is this entry for?"
+                            type="date"
+                            value={fiscalYearStart}
+                            onChange={(event) => setFiscalYearStart(event.target.value)}
+                            required
                             disabled={busy !== null}
                           />
                         </label>
-                      </div>
-                      <JournalLinesEditor
-                        accounts={accounts}
-                        lines={voucherLines}
-                        onChange={setVoucherLines}
-                        disabled={busy !== null}
-                      />
-                      <button type="submit" className="button-primary" disabled={busy !== null}>
-                        {busy === 'voucher' ? 'Posting…' : 'Post voucher'}
-                      </button>
-                    </form>
-                  )}
-                </section>
-
-                <section className="card">
-                  <div className="card-heading">
-                    <div>
-                      <p className="eyebrow">Start of year</p>
-                      <h2>Opening balances</h2>
-                    </div>
-                  </div>
-                  {fiscalYears.length === 0 ? (
-                    <div className="empty-state">
-                      Create a fiscal year in <strong>Setup</strong> first.
-                    </div>
-                  ) : (
-                    <form className="stack" onSubmit={handleOpeningBalances}>
-                      <div className="form-grid two">
-                        <label className="field">
-                          <span>Fiscal year</span>
-                          <select
-                            value={openingFyId}
-                            onChange={(event) => setOpeningFyId(event.target.value)}
-                            disabled={busy !== null}
-                          >
-                            {fiscalYears.map((year) => (
-                              <option key={year.id} value={year.id}>
-                                {year.name} · {year.startDate}
-                              </option>
-                            ))}
-                          </select>
-                        </label>
-                        <label className="field">
-                          <span>Description</span>
-                          <input
-                            value={openingDescription}
-                            onChange={(event) => setOpeningDescription(event.target.value)}
-                            disabled={busy !== null}
-                          />
-                        </label>
-                      </div>
-                      <JournalLinesEditor
-                        accounts={accounts}
-                        lines={openingLines}
-                        onChange={setOpeningLines}
-                        disabled={busy !== null || accounts.length < 2}
-                      />
-                      <p className="hint">
-                        Opening balances can only be posted once per fiscal year, before any other
-                        entries.
-                      </p>
-                      <button
-                        type="submit"
-                        className="button-primary"
-                        disabled={busy !== null || accounts.length < 2}
-                      >
-                        {busy === 'opening' ? 'Posting…' : 'Post opening balances'}
-                      </button>
-                    </form>
-                  )}
-                </section>
-              </div>
-            ) : null}
-
-            {tab === 'reports' ? (
-              <div className="stack">
-                <section className="card">
-                  <div className="card-heading">
-                    <div>
-                      <p className="eyebrow">Books</p>
-                      <h2>Trial balance</h2>
-                    </div>
-                    <div className="range-fields">
-                      <label className="inline-field">
-                        <span>From</span>
-                        <input
-                          type="date"
-                          value={reportFrom}
-                          onChange={(event) => setReportFrom(event.target.value)}
-                        />
-                      </label>
-                      <label className="inline-field">
-                        <span>To</span>
-                        <input
-                          type="date"
-                          value={reportTo}
-                          onChange={(event) => setReportTo(event.target.value)}
-                        />
-                      </label>
-                    </div>
-                  </div>
-                  <div className="table-wrap">
-                    <table>
-                      <thead>
-                        <tr>
-                          <th>Code</th>
-                          <th>Account</th>
-                          <th className="amount">Debit</th>
-                          <th className="amount">Credit</th>
-                          <th className="amount">Balance</th>
-                        </tr>
-                      </thead>
-                      <tbody>
-                        {trialBalance.length === 0 ? (
-                          <tr>
-                            <td colSpan={5} className="empty-cell">
-                              No entries in this range.
-                            </td>
-                          </tr>
-                        ) : (
-                          trialBalance.map((row) => (
-                            <tr key={row.accountId}>
-                              <td className="mono">{row.accountCode}</td>
-                              <td>{row.accountName}</td>
-                              <td className="amount mono">{row.debitTotal}</td>
-                              <td className="amount mono">{row.creditTotal}</td>
-                              <td className="amount mono">{row.balance}</td>
-                            </tr>
-                          ))
-                        )}
-                      </tbody>
-                    </table>
-                  </div>
-                </section>
-
-                <section className="card">
-                  <div className="card-heading">
-                    <div>
-                      <p className="eyebrow">Journal</p>
-                      <h2>Day book</h2>
-                    </div>
-                  </div>
-                  <div className="table-wrap">
-                    <table>
-                      <thead>
-                        <tr>
-                          <th>Date</th>
-                          <th>Type</th>
-                          <th>#</th>
-                          <th>Description</th>
-                          <th className="amount">Debit</th>
-                          <th className="amount">Credit</th>
-                          <th />
-                        </tr>
-                      </thead>
-                      <tbody>
-                        {dayBook.length === 0 ? (
-                          <tr>
-                            <td colSpan={7} className="empty-cell">
-                              No vouchers yet.
-                            </td>
-                          </tr>
-                        ) : (
-                          dayBook.map((entry) => (
-                            <tr key={entry.entryId}>
-                              <td className="mono">{entry.entryDate}</td>
-                              <td>{entry.voucherType}</td>
-                              <td className="mono">{entry.voucherNumber}</td>
-                              <td>{entry.description}</td>
-                              <td className="amount mono">{entry.totalDebit}</td>
-                              <td className="amount mono">{entry.totalCredit}</td>
-                              <td>
-                                <button
-                                  type="button"
-                                  className="button-small"
-                                  onClick={() => void handleReverse(entry.entryId, entry.entryDate)}
-                                  disabled={busy !== null}
-                                >
-                                  Reverse
-                                </button>
-                              </td>
-                            </tr>
-                          ))
-                        )}
-                      </tbody>
-                    </table>
-                  </div>
-                </section>
-
-                <section className="card">
-                  <div className="card-heading">
-                    <div>
-                      <p className="eyebrow">Account detail</p>
-                      <h2>General ledger</h2>
-                    </div>
-                    <label className="inline-field">
-                      <span>Account</span>
-                      <select
-                        value={ledgerAccountId}
-                        onChange={(event) => setLedgerAccountId(event.target.value)}
-                      >
-                        {accounts.map((account) => (
-                          <option key={account.id} value={account.id}>
-                            {account.code} · {account.name}
-                          </option>
-                        ))}
-                      </select>
-                    </label>
-                  </div>
-                  <div className="table-wrap">
-                    <table>
-                      <thead>
-                        <tr>
-                          <th>Date</th>
-                          <th>Voucher</th>
-                          <th>Description</th>
-                          <th className="amount">Debit</th>
-                          <th className="amount">Credit</th>
-                          <th className="amount">Running</th>
-                        </tr>
-                      </thead>
-                      <tbody>
-                        {ledgerRows.length === 0 ? (
-                          <tr>
-                            <td colSpan={6} className="empty-cell">
-                              No ledger entries.
-                            </td>
-                          </tr>
-                        ) : (
-                          ledgerRows.map((row) => (
-                            <tr key={`${row.entryId}-${row.lineNo}`}>
-                              <td className="mono">{row.entryDate}</td>
-                              <td>
-                                {row.voucherType} {row.voucherNumber}
-                              </td>
-                              <td>{row.description}</td>
-                              <td className="amount mono">{row.debit}</td>
-                              <td className="amount mono">{row.credit}</td>
-                              <td className="amount mono">{row.runningBalance}</td>
-                            </tr>
-                          ))
-                        )}
-                      </tbody>
-                    </table>
-                  </div>
-                </section>
-              </div>
-            ) : null}
-
-            {tab === 'setup' ? (
-              <div className="stack">
-                <section className="card">
-                  <div className="card-heading">
-                    <div>
-                      <p className="eyebrow">Chart of accounts</p>
-                      <h2>Accounts</h2>
-                    </div>
-                    {accounts.length === 0 ? (
-                      <div className="inline-actions">
-                        <select
-                          value={seedTemplate}
-                          onChange={(event) =>
-                            setSeedTemplate(event.target.value as (typeof templateGroups)[number])
-                          }
-                        >
-                          {templateGroups.map((group) => (
-                            <option key={group} value={group}>
-                              {group}
-                            </option>
-                          ))}
-                        </select>
-                        <button
-                          type="button"
-                          className="button-primary"
-                          onClick={() => void handleSeedAccounts()}
-                          disabled={busy !== null}
-                        >
-                          {busy === 'seed' ? 'Seeding…' : 'Seed chart of accounts'}
+                        <button type="submit" className="button-primary" disabled={busy !== null}>
+                          {busy === 'fiscal-year' ? 'Creating…' : 'Create fiscal year'}
                         </button>
+                      </form>
+                      <div className="table-wrap tight">
+                        <table>
+                          <thead>
+                            <tr>
+                              <th>Fiscal year</th>
+                              <th>Start</th>
+                              <th>End</th>
+                              <th>Status</th>
+                            </tr>
+                          </thead>
+                          <tbody>
+                            {fiscalYears.length === 0 ? (
+                              <tr>
+                                <td colSpan={4} className="empty-cell">
+                                  No fiscal years yet.
+                                </td>
+                              </tr>
+                            ) : (
+                              fiscalYears.map((year) => (
+                                <tr key={year.id}>
+                                  <td>{year.name}</td>
+                                  <td className="mono">{year.startDate}</td>
+                                  <td className="mono">{year.endDate}</td>
+                                  <td>{year.status}</td>
+                                </tr>
+                              ))
+                            )}
+                          </tbody>
+                        </table>
                       </div>
-                    ) : null}
-                  </div>
-                  <div className="table-wrap">
-                    <table>
-                      <thead>
-                        <tr>
-                          <th>Code</th>
-                          <th>Name</th>
-                          <th>Type</th>
-                          <th>Postable</th>
-                        </tr>
-                      </thead>
-                      <tbody>
-                        {accounts.length === 0 ? (
-                          <tr>
-                            <td colSpan={4} className="empty-cell">
-                              No accounts yet. Seed a template to begin.
-                            </td>
-                          </tr>
-                        ) : (
-                          accounts.map((account) => (
-                            <tr key={account.id}>
-                              <td className="mono">{account.code}</td>
-                              <td>{account.name}</td>
-                              <td>{account.type}</td>
-                              <td>{account.isPostable ? 'Yes' : 'No'}</td>
-                            </tr>
-                          ))
-                        )}
-                      </tbody>
-                    </table>
-                  </div>
-                </section>
+                    </section>
 
-                <section className="card">
-                  <div className="card-heading">
-                    <div>
-                      <p className="eyebrow">Fiscal years</p>
-                      <h2>Create a fiscal year</h2>
-                    </div>
-                  </div>
-                  <form className="form-grid three" onSubmit={handleCreateFiscalYear}>
-                    <label className="field">
-                      <span>Name</span>
-                      <input
-                        value={fiscalYearName}
-                        onChange={(event) => setFiscalYearName(event.target.value)}
-                        required
-                        disabled={busy !== null}
-                      />
-                    </label>
-                    <label className="field">
-                      <span>Start date</span>
-                      <input
-                        type="date"
-                        value={fiscalYearStart}
-                        onChange={(event) => setFiscalYearStart(event.target.value)}
-                        required
-                        disabled={busy !== null}
-                      />
-                    </label>
-                    <button type="submit" className="button-primary" disabled={busy !== null}>
-                      {busy === 'fiscal-year' ? 'Creating…' : 'Create fiscal year'}
-                    </button>
-                  </form>
-                  <div className="table-wrap tight">
-                    <table>
-                      <thead>
-                        <tr>
-                          <th>Fiscal year</th>
-                          <th>Start</th>
-                          <th>End</th>
-                          <th>Status</th>
-                        </tr>
-                      </thead>
-                      <tbody>
-                        {fiscalYears.length === 0 ? (
-                          <tr>
-                            <td colSpan={4} className="empty-cell">
-                              No fiscal years yet.
-                            </td>
-                          </tr>
-                        ) : (
-                          fiscalYears.map((year) => (
-                            <tr key={year.id}>
-                              <td>{year.name}</td>
-                              <td className="mono">{year.startDate}</td>
-                              <td className="mono">{year.endDate}</td>
-                              <td>{year.status}</td>
+                    <section className="card">
+                      <div className="card-heading">
+                        <div>
+                          <p className="eyebrow">Period control</p>
+                          <h2>Periods</h2>
+                        </div>
+                      </div>
+                      <div className="table-wrap">
+                        <table>
+                          <thead>
+                            <tr>
+                              <th>#</th>
+                              <th>Start</th>
+                              <th>End</th>
+                              <th>Status</th>
+                              <th />
                             </tr>
-                          ))
-                        )}
-                      </tbody>
-                    </table>
+                          </thead>
+                          <tbody>
+                            {periods.length === 0 ? (
+                              <tr>
+                                <td colSpan={5} className="empty-cell">
+                                  No periods yet.
+                                </td>
+                              </tr>
+                            ) : (
+                              periods.map((period) => (
+                                <tr key={period.id}>
+                                  <td className="mono">{period.periodNo}</td>
+                                  <td className="mono">{period.startDate}</td>
+                                  <td className="mono">{period.endDate}</td>
+                                  <td>
+                                    <span
+                                      className={
+                                        period.status === 'open' ? 'status-open' : 'status-closed'
+                                      }
+                                    >
+                                      {period.status}
+                                    </span>
+                                  </td>
+                                  <td>
+                                    {period.status === 'open' ? (
+                                      <button
+                                        type="button"
+                                        className="button-small"
+                                        onClick={() => void handlePeriod(period.id, 'close')}
+                                        disabled={busy !== null}
+                                      >
+                                        Close
+                                      </button>
+                                    ) : (
+                                      <button
+                                        type="button"
+                                        className="button-small"
+                                        onClick={() => void handlePeriod(period.id, 'reopen')}
+                                        disabled={busy !== null}
+                                      >
+                                        Reopen
+                                      </button>
+                                    )}
+                                  </td>
+                                </tr>
+                              ))
+                            )}
+                          </tbody>
+                        </table>
+                      </div>
+                    </section>
                   </div>
-                </section>
-
-                <section className="card">
-                  <div className="card-heading">
-                    <div>
-                      <p className="eyebrow">Period control</p>
-                      <h2>Periods</h2>
-                    </div>
-                  </div>
-                  <div className="table-wrap">
-                    <table>
-                      <thead>
-                        <tr>
-                          <th>#</th>
-                          <th>Start</th>
-                          <th>End</th>
-                          <th>Status</th>
-                          <th />
-                        </tr>
-                      </thead>
-                      <tbody>
-                        {periods.length === 0 ? (
-                          <tr>
-                            <td colSpan={5} className="empty-cell">
-                              No periods yet.
-                            </td>
-                          </tr>
-                        ) : (
-                          periods.map((period) => (
-                            <tr key={period.id}>
-                              <td className="mono">{period.periodNo}</td>
-                              <td className="mono">{period.startDate}</td>
-                              <td className="mono">{period.endDate}</td>
-                              <td>
-                                <span
-                                  className={
-                                    period.status === 'open' ? 'status-open' : 'status-closed'
-                                  }
-                                >
-                                  {period.status}
-                                </span>
-                              </td>
-                              <td>
-                                {period.status === 'open' ? (
-                                  <button
-                                    type="button"
-                                    className="button-small"
-                                    onClick={() => void handlePeriod(period.id, 'close')}
-                                    disabled={busy !== null}
-                                  >
-                                    Close
-                                  </button>
-                                ) : (
-                                  <button
-                                    type="button"
-                                    className="button-small"
-                                    onClick={() => void handlePeriod(period.id, 'reopen')}
-                                    disabled={busy !== null}
-                                  >
-                                    Reopen
-                                  </button>
-                                )}
-                              </td>
-                            </tr>
-                          ))
-                        )}
-                      </tbody>
-                    </table>
-                  </div>
-                </section>
-              </div>
-            ) : null}
+                ) : null}
+              </>
+            )}
           </>
         ) : null}
       </div>

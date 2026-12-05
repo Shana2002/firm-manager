@@ -123,12 +123,14 @@ Roles: `firm_owner`, `firm_accountant`, `org_admin`, `org_user`.
 ### Done when
 
 - [x] Cross-tenant access tests pass for every table.
-- [ ] An accountant can create an org, invite an `org_admin`, and that user can log in on web and mobile.
+- [x] An accountant can create an org, invite an `org_admin`, and that user can log in on web and mobile.
 - [x] Audit log records org and membership changes.
 
-> Status: the database tenancy layer is complete (migration + 189 passing pgTAP assertions).
-> The middle item remains open because the NestJS auth/org/invitation modules, web login,
-> organization switcher, and mobile org selection are not built yet.
+> Status: Phase 1 is complete. The database tenancy layer passes 189 pgTAP assertions; the web
+> has email sign-in/sign-up, firm/org onboarding, an organization picker, and a Team tab for
+> invitations; invited users accept a one-time link on the web. The Expo app supports session
+> persistence, sign-in/sign-up, organization selection, and an empty organization home. Invite
+> delivery is manual in development (copy the one-time link); an email worker is not built yet.
 
 ---
 
@@ -174,7 +176,7 @@ Roles: `firm_owner`, `firm_accountant`, `org_admin`, `org_user`.
 
 - [x] Property and concurrency tests pass.
 - [x] `period_balances` always equals a fresh recomputation from the journal.
-- [ ] An accountant can enter opening balances, post vouchers, and see a correct trial balance.
+- [x] An accountant can enter opening balances, post vouchers, and see a correct trial balance.
 
 > Status: the Phase 2 backend/database work is complete — journal schema, RLS, deferred
 > balance/period/immutability triggers, gapless numbering, posting/reversal/period RPCs,
@@ -183,10 +185,14 @@ Roles: `firm_owner`, `firm_accountant`, `org_admin`, `org_user`.
 > Phase 1 pgTAP assertions. The fast-check property and the 50-submitted-post concurrency
 > test pass.
 >
-> Remaining for a user-facing Phase 2: accountant HTTP/auth wiring and web screens (dependent
-> on the unfinished Phase 1 auth/login work), plus production pooler throughput for 50
-> simultaneous DB transactions. The local Supabase pooler is enabled on `54339` with tenant
-> `pooler-dev`; the local Windows Docker proxy still caps the test pool at four connections.
+> The accountant web/auth layer is implemented: Supabase email sign-in/sign-up, onboarding,
+> chart seeding, fiscal years, periods, opening balances, voucher entry, reversal, trial
+> balance, day book, and general ledger. The API verifies ES256 Supabase tokens with the
+> local JWKS. The full authenticated API flow behind those screens was verified end to end
+> (sign-up → onboarding → seeding → fiscal year → opening balances → voucher → reports →
+> reversal → period close/reopen). Remaining operational work: production pooler throughput
+> for 50 simultaneous DB transactions; the local test pool stays capped at four connections.
+> If local loopback ports stop forwarding, see the `wslrelay` note in the README.
 
 ---
 
@@ -228,9 +234,15 @@ Roles: `firm_owner`, `firm_accountant`, `org_admin`, `org_user`.
 
 ### Done when
 
-- [ ] A client submits an expense with a photo from the phone, the accountant approves it, and the trial balance reflects it.
-- [ ] A rejected or needs-info item never touches the journal.
-- [ ] Marking paid later posts the correct settlement entry.
+- [x] A client submits an expense with a photo from the phone, the accountant approves it, and the trial balance reflects it.
+- [x] A rejected or needs-info item never touches the journal.
+- [x] Marking paid later posts the correct settlement entry.
+
+> Status: the core collection flow is complete — schema, RLS, review/approval RPCs that
+> call the posting engine atomically, client-safe ledger options, private receipt uploads,
+> the web client portal and accountant Inbox, mobile submission with camera/gallery and
+> compression, partial/full payments, and integration/storage tests. Email notifications
+> and the BullMQ thumbnail worker remain as the two Phase 3 follow-ups.
 
 ---
 

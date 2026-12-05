@@ -1,5 +1,5 @@
 import { createParamDecorator, type ExecutionContext } from '@nestjs/common';
-import type { ActorContext } from '../posting/posting.types.js';
+import type { ActorContext } from './actor.js';
 import type { AuthenticatedRequest } from './auth.guard.js';
 
 export const CurrentActor = createParamDecorator(
