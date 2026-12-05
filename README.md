@@ -99,8 +99,13 @@ monorepo root, so copy the example and restart Metro after changing it:
 cp apps/mobile/.env.example apps/mobile/.env
 # Android emulator: EXPO_PUBLIC_* URLs use 10.0.2.2 to reach the host.
 # Physical device: use the host LAN IP, and make sure the host firewall allows 3000/54331.
-pnpm --filter @firmmanger/mobile dev
+pnpm --filter @firmmanger/mobile dev   # native (Expo Go / emulator)
+pnpm --filter @firmmanger/mobile web   # Expo web at http://localhost:8081
 ```
+
+The mobile app also runs in a desktop browser through React Native Web. `10.0.2.2` is
+mapped to `127.0.0.1` on web automatically, so the same `.env` values work in a browser;
+only native emulators need `10.0.2.2`.
 
 ## Checks
 

@@ -1,6 +1,7 @@
+import { apiUrl } from './env';
 import { supabase } from './supabase';
 
-const apiBase = (process.env.EXPO_PUBLIC_API_URL ?? '').replace(/\/+$/, '');
+const apiBase = (apiUrl ?? '').replace(/\/+$/, '');
 
 export class ApiError extends Error {
   readonly status: number;
