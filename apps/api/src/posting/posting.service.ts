@@ -192,14 +192,15 @@ export class PostingService {
     organizationId: string,
     templateGroup = 'general',
   ): Promise<number> {
-    const result = await this.withActor(actor, (client) =>
-      client.query<CountRow>(`select public.seed_chart_of_accounts($1, $2)::text as count`, [
-        organizationId,
-        templateGroup,
-      ]),
-    );
+    return this.withActor(actor, async (client) => {
+      const result = await client.query<CountRow>(
+        `select public.seed_chart_of_accounts($1, $2)::text as count`,
+        [organizationId, templateGroup],
+      );
+      await client.query(`select public.prepare_collection_defaults($1)`, [organizationId]);
 
-    return Number(result.rows[0]?.count ?? 0);
+      return Number(result.rows[0]?.count ?? 0);
+    });
   }
 
   async generalLedger(

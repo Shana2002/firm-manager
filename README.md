@@ -69,6 +69,8 @@ The web app at `http://localhost:5173` includes:
 - Opening-balance and voucher entry
 - Trial balance, day book, general ledger, and reversal controls
 - Team invitations (firm owners/org admins) and one-time accept links
+- Client portal: submit expenses/income with receipt images and track status
+- Accountant Inbox: review, approve/reject/request info, and record payments
 
 The API exposes authenticated routes under `/api`; it verifies Supabase access
 tokens with the local JWKS. For local auth, `.env` contains the JWKS copied from
@@ -106,6 +108,24 @@ pnpm --filter @firmmanger/mobile web   # Expo web at http://localhost:8081
 The mobile app also runs in a desktop browser through React Native Web. `10.0.2.2` is
 mapped to `127.0.0.1` on web automatically, so the same `.env` values work in a browser;
 only native emulators need `10.0.2.2`.
+
+## Collections
+
+Phase 3 adds the client-to-accountant flow:
+
+1. A client (`org_user`) or staff member submits an expense/income with a billing date,
+   amount, suggested ledger, payment status, and optional receipt images.
+2. Receipts are compressed on mobile, uploaded directly to the private `attachments`
+   Supabase Storage bucket at `<firm>/<org>/<transaction>/<uuid>.jpg`, and registered
+   through the API. Reviewers open them with short-lived signed URLs.
+3. An accountant (`firm_accountant` or `firm_owner`) reviews the queue, assigns the final
+   ledger, and approves. Approval calls the posting engine inside the same transaction.
+4. Reject and request-info never touch the journal. Unpaid approvals can be settled with
+   partial or full payments, each of which posts a payment/receipt entry.
+5. The default system accounts `1100`, `2010`, `2150`, `9998`, and `9999` and the
+   `1010`/`1020` payment accounts are prepared when the chart is seeded.
+
+Email notifications and the BullMQ thumbnail worker are the remaining Phase 3 follow-ups.
 
 ## Checks
 

@@ -234,9 +234,15 @@ Roles: `firm_owner`, `firm_accountant`, `org_admin`, `org_user`.
 
 ### Done when
 
-- [ ] A client submits an expense with a photo from the phone, the accountant approves it, and the trial balance reflects it.
-- [ ] A rejected or needs-info item never touches the journal.
-- [ ] Marking paid later posts the correct settlement entry.
+- [x] A client submits an expense with a photo from the phone, the accountant approves it, and the trial balance reflects it.
+- [x] A rejected or needs-info item never touches the journal.
+- [x] Marking paid later posts the correct settlement entry.
+
+> Status: the core collection flow is complete — schema, RLS, review/approval RPCs that
+> call the posting engine atomically, client-safe ledger options, private receipt uploads,
+> the web client portal and accountant Inbox, mobile submission with camera/gallery and
+> compression, partial/full payments, and integration/storage tests. Email notifications
+> and the BullMQ thumbnail worker remain as the two Phase 3 follow-ups.
 
 ---
 

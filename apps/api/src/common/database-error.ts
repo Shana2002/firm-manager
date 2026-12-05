@@ -20,7 +20,7 @@ const UNAVAILABLE_CODES = new Set([
   'EPIPE',
 ]);
 
-const BAD_REQUEST_CODES = new Set(['22P02', '22003', '22023', '23503', '23514']);
+const BAD_REQUEST_CODES = new Set(['22P02', '22003', '22007', '22008', '22023', '23503', '23514']);
 
 function databaseCode(error: unknown): string | null {
   if (typeof error !== 'object' || error === null) {
@@ -58,7 +58,7 @@ export function throwDatabaseHttpError(error: unknown): void {
     throw new BadRequestException(message);
   }
 
-  if (code === '23505' || code === '23P01') {
+  if (code === '23505' || code === '23P01' || code === '55000') {
     throw new ConflictException(message);
   }
 

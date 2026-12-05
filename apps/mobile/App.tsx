@@ -2,7 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import type { Session } from '@supabase/supabase-js';
 import { StatusBar } from 'expo-status-bar';
 import { ActivityIndicator, SafeAreaView, StyleSheet, Text } from 'react-native';
-import { HomeScreen } from './src/components/HomeScreen';
+import { SubmissionScreen } from './src/components/SubmissionScreen';
 import { LoginScreen } from './src/components/LoginScreen';
 import { OrgPickerScreen } from './src/components/OrgPickerScreen';
 import { api } from './src/lib/api';
@@ -110,7 +110,7 @@ export default function App() {
     return (
       <>
         <StatusBar style="dark" />
-        <HomeScreen
+        <SubmissionScreen
           organization={selectedOrg}
           email={session.user.email ?? ''}
           onSwitch={() => setSelectedOrgId(null)}

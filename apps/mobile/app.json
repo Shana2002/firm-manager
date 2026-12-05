@@ -20,6 +20,15 @@
     },
     "web": {
       "favicon": "./assets/favicon.png"
-    }
+    },
+    "plugins": [
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "Firm Manager uses your photos to attach receipts to submissions.",
+          "cameraPermission": "Firm Manager uses your camera to photograph receipts."
+        }
+      ]
+    ]
   }
 }

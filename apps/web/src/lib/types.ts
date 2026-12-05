@@ -1,11 +1,36 @@
 import type {
+  CollectionAttachment,
+  CollectionComment,
+  CollectionKind,
+  CollectionLedgerOption,
+  CollectionPayment,
+  CollectionPaymentAccount,
+  CollectionSettlement,
+  CollectionStatus,
+  CollectionTransactionDetail,
+  CollectionTransactionSummary,
   JournalLineDraft,
   MembershipRole,
   PostedVoucher,
   VoucherType,
 } from '@firmmanger/shared';
 
-export type { JournalLineDraft, MembershipRole, PostedVoucher, VoucherType };
+export type {
+  CollectionAttachment,
+  CollectionComment,
+  CollectionKind,
+  CollectionLedgerOption,
+  CollectionPayment,
+  CollectionPaymentAccount,
+  CollectionSettlement,
+  CollectionStatus,
+  CollectionTransactionDetail,
+  CollectionTransactionSummary,
+  JournalLineDraft,
+  MembershipRole,
+  PostedVoucher,
+  VoucherType,
+};
 
 export interface Organization {
   id: string;

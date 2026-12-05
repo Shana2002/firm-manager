@@ -1,6 +1,24 @@
-import type { MembershipRole } from '@firmmanger/shared';
+import type {
+  CollectionKind,
+  CollectionLedgerOption,
+  CollectionPaymentAccount,
+  CollectionSettlement,
+  CollectionStatus,
+  CollectionTransactionDetail,
+  CollectionTransactionSummary,
+  MembershipRole,
+} from '@firmmanger/shared';
 
-export type { MembershipRole };
+export type {
+  CollectionKind,
+  CollectionLedgerOption,
+  CollectionPaymentAccount,
+  CollectionSettlement,
+  CollectionStatus,
+  CollectionTransactionDetail,
+  CollectionTransactionSummary,
+  MembershipRole,
+};
 
 export interface Organization {
   id: string;

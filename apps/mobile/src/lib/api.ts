@@ -78,4 +78,13 @@ export const api = {
   get<T>(path: string): Promise<T> {
     return request<T>(path);
   },
+  post<T>(path: string, body?: unknown): Promise<T> {
+    const init: RequestInit = { method: 'POST' };
+
+    if (body !== undefined) {
+      init.body = JSON.stringify(body);
+    }
+
+    return request<T>(path, init);
+  },
 };

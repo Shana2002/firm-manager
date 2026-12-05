@@ -1,7 +1,6 @@
 import { useCallback, useEffect, useState, type FormEvent } from 'react';
 import type { Session } from '@supabase/supabase-js';
 import { api } from '../lib/api';
-import { roleLabel } from '../lib/roles';
 import type {
   Account,
   CreatedFirmAndOrg,
@@ -15,6 +14,8 @@ import type {
   TrialBalanceRow,
   VoucherType,
 } from '../lib/types';
+import { ClientPortal } from './ClientPortal';
+import { InboxPanel } from './InboxPanel';
 import { JournalLinesEditor } from './JournalLinesEditor';
 import { TeamPanel } from './TeamPanel';
 
@@ -23,7 +24,7 @@ interface AccountantDashboardProps {
   onSignOut: () => void;
 }
 
-type Tab = 'books' | 'reports' | 'team' | 'setup';
+type Tab = 'books' | 'reports' | 'inbox' | 'team' | 'setup';
 
 const templateGroups = ['general', 'retail', 'salon', 'tours', 'services'] as const;
 const voucherTypes: VoucherType[] = ['payment', 'receipt', 'journal', 'contra'];
@@ -91,6 +92,7 @@ export function AccountantDashboard({ session, onSignOut }: AccountantDashboardP
   const selectedOrg = organizations.find((organization) => organization.id === selectedOrgId);
   const isMemberOnly = selectedOrg?.role === 'org_user';
   const canManageTeam = selectedOrg?.role === 'firm_owner' || selectedOrg?.role === 'org_admin';
+  const canReview = selectedOrg?.role === 'firm_owner' || selectedOrg?.role === 'firm_accountant';
 
   const loadOrganizations = useCallback(async () => {
     setLoading(true);
@@ -204,11 +206,11 @@ export function AccountantDashboard({ session, onSignOut }: AccountantDashboardP
   }, [isMemberOnly, ledgerAccountId, reportFrom, reportTo, selectedOrgId]);
 
   useEffect(() => {
-    if (tab === 'team' && !canManageTeam) {
+    if ((tab === 'team' && !canManageTeam) || (tab === 'inbox' && !canReview)) {
       // eslint-disable-next-line react-hooks/set-state-in-effect
       setTab('books');
     }
-  }, [canManageTeam, tab]);
+  }, [canManageTeam, canReview, tab]);
 
   async function runAction(label: string, action: () => Promise<void>) {
     setBusy(label);
@@ -414,42 +416,38 @@ export function AccountantDashboard({ session, onSignOut }: AccountantDashboardP
         {selectedOrg ? (
           <>
             {isMemberOnly ? (
-              <section className="card onboarding-card">
-                <div>
-                  <p className="eyebrow">Member workspace</p>
-                  <h2>{selectedOrg.name}</h2>
-                  <p className="muted">
-                    {selectedOrg.firmName} · {roleLabel(selectedOrg.role)}
-                  </p>
-                  <p>
-                    Your books are managed by your accountant. Expense and income submission screens
-                    arrive in Phase 3.
-                  </p>
-                </div>
-              </section>
+              <ClientPortal organization={selectedOrg} />
             ) : (
               <>
                 <div className="tabs" role="tablist" aria-label="Accountant sections">
-                  {(['books', 'reports', ...(canManageTeam ? ['team'] : []), 'setup'] as Tab[]).map(
-                    (item) => (
-                      <button
-                        key={item}
-                        type="button"
-                        role="tab"
-                        aria-selected={tab === item}
-                        className={tab === item ? 'tab tab-active' : 'tab'}
-                        onClick={() => setTab(item)}
-                      >
-                        {item === 'books'
-                          ? 'Books'
-                          : item === 'reports'
-                            ? 'Reports'
+                  {(
+                    [
+                      'books',
+                      'reports',
+                      ...(canReview ? ['inbox'] : []),
+                      ...(canManageTeam ? ['team'] : []),
+                      'setup',
+                    ] as Tab[]
+                  ).map((item) => (
+                    <button
+                      key={item}
+                      type="button"
+                      role="tab"
+                      aria-selected={tab === item}
+                      className={tab === item ? 'tab tab-active' : 'tab'}
+                      onClick={() => setTab(item)}
+                    >
+                      {item === 'books'
+                        ? 'Books'
+                        : item === 'reports'
+                          ? 'Reports'
+                          : item === 'inbox'
+                            ? 'Inbox'
                             : item === 'team'
                               ? 'Team'
                               : 'Setup'}
-                      </button>
-                    ),
-                  )}
+                    </button>
+                  ))}
                 </div>
 
                 {tab === 'books' ? (
@@ -754,6 +752,8 @@ export function AccountantDashboard({ session, onSignOut }: AccountantDashboardP
                     </section>
                   </div>
                 ) : null}
+
+                {tab === 'inbox' && canReview ? <InboxPanel organizations={organizations} /> : null}
 
                 {tab === 'team' && canManageTeam ? (
                   <TeamPanel
