@@ -752,3 +752,60 @@ tbody tr:hover {
     padding: 1.5rem;
   }
 }
+
+/* Developer settings */
+.scope-grid {
+  display: grid;
+  gap: 0.5rem;
+}
+
+.checkbox-field {
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+  font-size: 0.84rem;
+}
+
+.checkbox-field code {
+  margin-left: auto;
+  color: var(--muted);
+  font-size: 0.72rem;
+}
+
+.row-actions {
+  display: flex;
+  gap: 0.4rem;
+  flex-wrap: wrap;
+}
+
+.small {
+  max-width: 22rem;
+  color: var(--muted);
+  font-size: 0.78rem;
+  white-space: normal;
+}
+
+.chip {
+  display: inline-block;
+  padding: 0.2rem 0.5rem;
+  border-radius: 999px;
+  font-size: 0.68rem;
+  font-weight: 800;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+}
+
+.chip-ok {
+  color: var(--ok);
+  background: var(--ok-soft);
+}
+
+.chip-error {
+  color: var(--danger);
+  background: var(--danger-soft);
+}
+
+.chip-muted {
+  color: var(--muted);
+  background: #f0ece4;
+}

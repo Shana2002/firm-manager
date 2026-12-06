@@ -8,5 +8,6 @@ import { ReportsService } from './reports.service.js';
   imports: [DatabaseModule],
   controllers: [ReportsController],
   providers: [ReportsService, AuthGuard],
+  exports: [ReportsService],
 })
 export class ReportsModule {}
