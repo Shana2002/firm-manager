@@ -35,6 +35,7 @@ export async function withActor<T>(
         sub: actor.userId,
         email: actor.email,
         role: 'authenticated',
+        ...(actor.apiOrganizationId ? { api_organization_id: actor.apiOrganizationId } : {}),
       }),
     ]);
 
