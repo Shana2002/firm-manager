@@ -126,6 +126,22 @@ Issuing a document calls the posting engine; issued documents are immutable. Onl
 be voided — use credit/debit notes for issued corrections. PDFs/email, recurring invoices,
 the simple Money in/out UI, and party statements/opening balances remain follow-ups.
 
+## Financial reports
+
+The Reports tab now includes a financial-report switcher:
+
+- per-org dashboard cards and a firm-owner organization overview;
+- profit and loss with a comparison period;
+- balance sheet with derived prior/current earnings and a balanced indicator;
+- direct cash flow with opening/closing cash, operating/investing/financing, and explicit
+  transfer/other rows;
+- expense-by-account, party statements with opening/running balances, and ledger statements
+  with opening balances;
+- the existing trial balance, day book, and raw general ledger remain available.
+
+Reports use `can_read_journal` (firm owner, assigned firm accountant, or org admin); clients
+do not see financial reports. PDF/Excel exports and Redis caching are deferred follow-ups.
+
 ## Collections
 
 Phase 3 adds the client-to-accountant flow:
@@ -143,6 +159,44 @@ Phase 3 adds the client-to-accountant flow:
    `1010`/`1020` payment accounts are prepared when the chart is seeded.
 
 Email notifications and the BullMQ thumbnail worker are the remaining Phase 3 follow-ups.
+
+## Public API v1
+
+Phase 6 adds an organization-scoped API for external applications under `/api/v1`.
+Internal accountant/client routes remain under `/api` and are unchanged.
+
+1. Sign in as a firm owner or org admin, open **Developers**, and create an API key.
+   The raw key is shown once; only its SHA-256 hash is stored.
+2. Call with `X-API-Key: fmk_...`. Keys carry explicit scopes:
+   `invoices:read`, `invoices:write`, and `reports:read`. A key is bound to one
+   organization and cannot read another, even when its creator is a firm owner.
+3. `POST /api/v1/invoices` creates and issues an invoice. It requires an
+   `Idempotency-Key` header. Repeating the request with the same key and body returns the
+   original invoice; reusing the key with a different body returns `409`.
+4. `GET /api/v1/invoices` returns `{ data, nextCursor, hasMore }` with cursor pagination.
+   `GET /api/v1/invoices/:id` returns the invoice and its lines. The profit-and-loss
+   report is available at `GET /api/v1/reports/profit-and-loss`.
+5. Errors use `{ error: { code, message, requestId, details? } }`; responses include
+   `X-Request-Id`. Rate limits are per key (`429` with `Retry-After`).
+
+The Developers screen also manages webhook endpoints and shows the recent delivery log.
+Invoice issuance writes an `invoice.created` outbox row in the same database transaction.
+A BullMQ worker (enabled with `WEBHOOK_WORKER_ENABLED=true`) delivers it with exponential
+retries. Requests include `X-Webhook-Id` (the event id), `X-Webhook-Delivery`,
+`X-Webhook-Timestamp`, and `X-Webhook-Signature: sha256=<hex>`, where the signature is
+HMAC-SHA256 over `<timestamp>.<raw body>` using the endpoint's one-time `whsec_...`
+secret. Deliveries are at-least-once; receivers should deduplicate on `X-Webhook-Id`.
+
+The generated contract is committed at `apps/api/openapi/public-v1.json` and Swagger UI is
+served at `/api/v1/docs`. Regenerate intentionally with:
+
+```bash
+pnpm --filter @firmmanger/api openapi:generate
+```
+
+CI runs `openapi:check`, so an uncommitted spec change fails the build. OAuth2, the full
+resource catalogue, generated clients, Postman export, and a separate worker deployment
+are deferred.
 
 ## Checks
 

@@ -16,6 +16,8 @@ import type {
 } from '../lib/types';
 import { BillingPanel } from './BillingPanel';
 import { ClientPortal } from './ClientPortal';
+import { DevelopersPanel } from './DevelopersPanel';
+import { FinancialReportsPanel } from './FinancialReportsPanel';
 import { InboxPanel } from './InboxPanel';
 import { JournalLinesEditor } from './JournalLinesEditor';
 import { TeamPanel } from './TeamPanel';
@@ -25,7 +27,17 @@ interface AccountantDashboardProps {
   onSignOut: () => void;
 }
 
-type Tab = 'books' | 'reports' | 'billing' | 'inbox' | 'team' | 'setup';
+type Tab = 'books' | 'reports' | 'billing' | 'inbox' | 'team' | 'developers' | 'setup';
+
+const tabLabels: Record<Tab, string> = {
+  books: 'Books',
+  reports: 'Reports',
+  billing: 'Billing',
+  inbox: 'Inbox',
+  team: 'Team',
+  developers: 'Developers',
+  setup: 'Setup',
+};
 
 const templateGroups = ['general', 'retail', 'salon', 'tours', 'services'] as const;
 const voucherTypes: VoucherType[] = ['payment', 'receipt', 'journal', 'contra'];
@@ -208,7 +220,7 @@ export function AccountantDashboard({ session, onSignOut }: AccountantDashboardP
 
   useEffect(() => {
     if (
-      (tab === 'team' && !canManageTeam) ||
+      ((tab === 'team' || tab === 'developers') && !canManageTeam) ||
       ((tab === 'inbox' || tab === 'billing') && !canReview)
     ) {
       // eslint-disable-next-line react-hooks/set-state-in-effect
@@ -431,6 +443,7 @@ export function AccountantDashboard({ session, onSignOut }: AccountantDashboardP
                       ...(canReview ? ['billing'] : []),
                       ...(canReview ? ['inbox'] : []),
                       ...(canManageTeam ? ['team'] : []),
+                      ...(canManageTeam ? ['developers'] : []),
                       'setup',
                     ] as Tab[]
                   ).map((item) => (
@@ -442,15 +455,7 @@ export function AccountantDashboard({ session, onSignOut }: AccountantDashboardP
                       className={tab === item ? 'tab tab-active' : 'tab'}
                       onClick={() => setTab(item)}
                     >
-                      {item === 'books'
-                        ? 'Books'
-                        : item === 'reports'
-                          ? 'Reports'
-                          : item === 'inbox'
-                            ? 'Inbox'
-                            : item === 'team'
-                              ? 'Team'
-                              : 'Setup'}
+                      {tabLabels[item]}
                     </button>
                   ))}
                 </div>
@@ -583,6 +588,10 @@ export function AccountantDashboard({ session, onSignOut }: AccountantDashboardP
 
                 {tab === 'reports' ? (
                   <div className="stack">
+                    <FinancialReportsPanel
+                      organization={selectedOrg}
+                      canViewFirm={selectedOrg.role === 'firm_owner'}
+                    />
                     <section className="card">
                       <div className="card-heading">
                         <div>
@@ -766,6 +775,14 @@ export function AccountantDashboard({ session, onSignOut }: AccountantDashboardP
 
                 {tab === 'team' && canManageTeam ? (
                   <TeamPanel
+                    key={selectedOrgId}
+                    organizationId={selectedOrgId}
+                    role={selectedOrg.role}
+                  />
+                ) : null}
+
+                {tab === 'developers' && canManageTeam ? (
+                  <DevelopersPanel
                     key={selectedOrgId}
                     organizationId={selectedOrgId}
                     role={selectedOrg.role}

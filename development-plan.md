@@ -289,8 +289,15 @@ Roles: `firm_owner`, `firm_accountant`, `org_admin`, `org_user`.
 
 ### Done when
 
-- [ ] Reports for a seeded sample company match a hand-calculated spreadsheet.
+- [x] Reports for a seeded sample company match a hand-calculated spreadsheet.
 - [ ] Reports for a 100k-line org load in under a few seconds.
+
+> Status: the core Phase 5 reports are implemented — P&L with comparisons, balance sheet
+> with derived prior/current earnings, direct cash flow with reconciliation, party and
+> ledger statements with opening balances, expense-by-account, and per-org/firm dashboard
+> cards. PDF/Excel exports and Redis report caching are deferred. The 100k-line timing gate
+> still needs a dedicated production-scale benchmark; the report queries use the existing
+> journal indexes and date-bounded joins.
 
 ---
 
@@ -320,9 +327,17 @@ Roles: `firm_owner`, `firm_accountant`, `org_admin`, `org_user`.
 
 ### Done when
 
-- [ ] An external script can create an invoice (twice with the same Idempotency-Key, creating only one), then receive an `invoice.created` webhook.
-- [ ] A key for org A can never read org B.
-- [ ] CI blocks an accidental breaking change to the spec.
+- [x] An external script can create an invoice (twice with the same Idempotency-Key, creating only one), then receive an `invoice.created` webhook.
+- [x] A key for org A can never read org B.
+- [x] CI blocks an accidental breaking change to the spec.
+
+> Status: the core Phase 6 surface is implemented — organization-bound hashed API
+> keys with scopes, create+issue idempotent invoices under `/api/v1`, cursor-paginated
+> invoice reads, a P&L endpoint, transactional `invoice.created` outbox rows, BullMQ
+> delivery with HMAC-SHA256/retries/delivery logs, the developer settings screen, and a
+> committed OpenAPI contract checked in CI. OAuth2, the full resource catalogue, a
+> generated TypeScript client, Postman export, and a separate worker deployment are
+> deferred follow-ups.
 
 ---
 

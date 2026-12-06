@@ -8,6 +8,8 @@ export default defineConfig({
       'test/invitations/**/*.spec.ts',
       'test/collections/**/*.spec.ts',
       'test/billing/**/*.spec.ts',
+      'test/reports/**/*.spec.ts',
+      'test/public-api/**/*.spec.ts',
     ],
     fileParallelism: false,
     testTimeout: 120_000,
