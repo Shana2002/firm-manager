@@ -809,3 +809,20 @@ tbody tr:hover {
   color: var(--muted);
   background: #f0ece4;
 }
+
+/* Banking reconciliation */
+.selected-row td {
+  background: var(--accent-soft);
+}
+
+.match-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.3fr) minmax(0, 0.7fr);
+  gap: 1rem;
+}
+
+@media (max-width: 860px) {
+  .match-grid {
+    grid-template-columns: 1fr;
+  }
+}

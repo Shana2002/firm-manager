@@ -1,4 +1,5 @@
 import { Module } from '@nestjs/common';
+import { BankingModule } from './banking/banking.module.js';
 import { BillingModule } from './billing/billing.module.js';
 import { CollectionsModule } from './collections/collections.module.js';
 import { DeveloperModule } from './developer/developer.module.js';
@@ -15,6 +16,7 @@ import { WebhooksModule } from './webhooks/webhooks.module.js';
     InvitationsModule,
     CollectionsModule,
     BillingModule,
+    BankingModule,
     ReportsModule,
     PublicApiModule,
     WebhooksModule,

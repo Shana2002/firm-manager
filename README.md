@@ -160,6 +160,33 @@ Phase 3 adds the client-to-accountant flow:
 
 Email notifications and the BullMQ thumbnail worker are the remaining Phase 3 follow-ups.
 
+## Banking and reconciliation
+
+Phase 7 adds a CSV bank-statement workflow for firm accountants and firm owners:
+
+1. **Bank accounts** are existing `payment_accounts` rows with `kind = 'bank'`, linked to
+   ledger accounts. The Banking tab can add a bank account by creating an asset ledger
+   account and its payment account atomically.
+2. **Import** reads a CSV in the browser, sends the text to the API, and previews mapped
+   rows, totals, balance continuity, and duplicate hints. The mapping supports signed
+   amounts or debit/credit columns, ISO/DMY/MDY dates, decimal separators, and
+   comma/semicolon delimiters. The API stores the filename, source hash, mapping, row
+   counts, and importer; re-importing the same file is rejected until it is discarded.
+3. **Matching** is at journal-line level. Exact amount/direction entries within ±3 days
+   auto-match when the candidate is unique. Manual matching supports splits across
+   multiple statement or journal lines; over-allocation is rejected on both sides.
+4. **Create from line** posts a balanced voucher through `post_voucher` using selected
+   counter accounts, then matches the created bank line. Closed periods reject the post.
+5. **Reconcile** requires every line to be matched or ignored. The report shows statement
+   opening/closing, cleared balance, live and snapshot book balances, difference,
+   unmatched book items, and the importer/reconciler audit fields. A non-zero difference
+   requires acknowledgement and a note.
+6. Reconciled statements are immutable; an unreconciled statement can be discarded to fix
+   a bad mapping. Reversing a bank-matched entry is blocked.
+
+Clients (`org_user`) do not see bank data; reads use `can_read_journal` and mutations use
+`can_post_journal`. Excel/XLSX import, user-defined rules, and bank feeds are deferred.
+
 ## Public API v1
 
 Phase 6 adds an organization-scoped API for external applications under `/api/v1`.
