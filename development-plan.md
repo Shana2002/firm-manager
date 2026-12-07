@@ -351,7 +351,13 @@ Roles: `firm_owner`, `firm_accountant`, `org_admin`, `org_user`.
 
 ### Done when
 
-- [ ] A month's bank statement can be imported and fully reconciled, with an auditable report.
+- [x] A month's bank statement can be imported and fully reconciled, with an auditable report.
+
+> Status: the core Phase 7 banking workflow is implemented — bank-account setup, CSV
+> import with column mapping/duplicate detection, exact auto-match, manual match/split/
+> unmatch/ignore, create-from-bank-line posting, statement-vs-book reconciliation, and
+> the accountant-only Banking tab. Excel/XLSX import, user-defined matching rules, bank
+> feeds, and mobile reconciliation are deferred follow-ups.
 
 ---
 

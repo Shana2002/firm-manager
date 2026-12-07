@@ -6,7 +6,7 @@ import { ApiErrorFilter } from './public-api/api-error.filter.js';
 import { buildOpenApiDocument } from './openapi/document.js';
 
 export function configureApp(app: NestExpressApplication): void {
-  app.use(json({ limit: '1mb' }));
+  app.use(json({ limit: '2mb' }));
 
   app.enableCors({
     origin: [

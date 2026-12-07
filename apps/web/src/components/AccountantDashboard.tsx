@@ -14,6 +14,7 @@ import type {
   TrialBalanceRow,
   VoucherType,
 } from '../lib/types';
+import { BankingPanel } from './BankingPanel';
 import { BillingPanel } from './BillingPanel';
 import { ClientPortal } from './ClientPortal';
 import { DevelopersPanel } from './DevelopersPanel';
@@ -27,11 +28,12 @@ interface AccountantDashboardProps {
   onSignOut: () => void;
 }
 
-type Tab = 'books' | 'reports' | 'billing' | 'inbox' | 'team' | 'developers' | 'setup';
+type Tab = 'books' | 'reports' | 'banking' | 'billing' | 'inbox' | 'team' | 'developers' | 'setup';
 
 const tabLabels: Record<Tab, string> = {
   books: 'Books',
   reports: 'Reports',
+  banking: 'Banking',
   billing: 'Billing',
   inbox: 'Inbox',
   team: 'Team',
@@ -221,7 +223,7 @@ export function AccountantDashboard({ session, onSignOut }: AccountantDashboardP
   useEffect(() => {
     if (
       ((tab === 'team' || tab === 'developers') && !canManageTeam) ||
-      ((tab === 'inbox' || tab === 'billing') && !canReview)
+      ((tab === 'inbox' || tab === 'billing' || tab === 'banking') && !canReview)
     ) {
       // eslint-disable-next-line react-hooks/set-state-in-effect
       setTab('books');
@@ -440,6 +442,7 @@ export function AccountantDashboard({ session, onSignOut }: AccountantDashboardP
                     [
                       'books',
                       'reports',
+                      ...(canReview ? ['banking'] : []),
                       ...(canReview ? ['billing'] : []),
                       ...(canReview ? ['inbox'] : []),
                       ...(canManageTeam ? ['team'] : []),
@@ -765,6 +768,14 @@ export function AccountantDashboard({ session, onSignOut }: AccountantDashboardP
                       </div>
                     </section>
                   </div>
+                ) : null}
+
+                {tab === 'banking' && canReview ? (
+                  <BankingPanel
+                    key={selectedOrg.id}
+                    organizationId={selectedOrg.id}
+                    accounts={accounts}
+                  />
                 ) : null}
 
                 {tab === 'billing' && canReview ? (

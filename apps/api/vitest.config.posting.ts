@@ -10,6 +10,7 @@ export default defineConfig({
       'test/billing/**/*.spec.ts',
       'test/reports/**/*.spec.ts',
       'test/public-api/**/*.spec.ts',
+      'test/banking/**/*.spec.ts',
     ],
     fileParallelism: false,
     testTimeout: 120_000,
